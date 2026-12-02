@@ -6,7 +6,7 @@
 
 {% block table_headers %}
   <th>{{ sortable_column(i18n('interface.common.id'), 'id') }}</th>
-  <th>{{ sortable_column(i18n('interface.common.name'), 'name') }}</th>
+  <th>{{ sortable_column( i18n('interface.common.' ~ group_displayfield) | capitalize, group_displayfield ) }}</th>
 {% endblock %}
 
 {% block resource_fields %}

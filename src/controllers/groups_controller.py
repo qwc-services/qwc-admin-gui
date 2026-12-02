@@ -21,9 +21,10 @@ class GroupsController(Controller):
         :param str search_text: Search string for filtering
         :param Session session: DB session
         """
+        displayfield = self.handler().config().get('group_displayfield', 'name')
         query = session.query(self.Group).order_by(self.Group.name)
         if search_text:
-            query = query.filter(self.Group.name.ilike("%%%s%%" % search_text))
+            query = query.filter(getattr(self.Group, displayfield).ilike("%%%s%%" % search_text))
 
         return query
 
@@ -33,9 +34,10 @@ class GroupsController(Controller):
         :param str sort: Column name for sorting
         :param bool sort_asc: Set to sort in ascending order
         """
+        displayfield = self.handler().config().get('group_displayfield', 'name')
         sortable_columns = {
             'id': self.Group.id,
-            'name': self.Group.name
+            displayfield: getattr(self.Group, displayfield)
         }
 
         order_by = sortable_columns.get(sort)
