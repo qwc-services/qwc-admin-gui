@@ -1,28 +1,41 @@
-from datetime import datetime
-import logging
+import importlib
 import os
 import re
-import requests
-from shutil import copyfile
 import time
 import urllib.parse
-import importlib
+from shutil import copyfile
 
-from flask import abort, Flask, json, redirect, render_template, request, \
-    Response, stream_with_context, jsonify, send_from_directory
+import requests
+from flask import (
+    Flask,
+    Response,
+    abort,
+    json,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    send_from_directory,
+    stream_with_context,
+)
 from flask_bootstrap import Bootstrap5
-from flask_wtf.csrf import CSRFProtect
 from flask_mail import Mail
-
-from qwc_services_core.auth import auth_manager, optional_auth, get_identity
-from qwc_services_core.tenant_handler import TenantHandler, \
-    TenantPrefixMiddleware, TenantSessionInterface
-from qwc_services_core.runtime_config import RuntimeConfig
+from flask_wtf.csrf import CSRFProtect
+from qwc_services_core.auth import auth_manager, get_identity, optional_auth
 from qwc_services_core.database import DatabaseEngine
+from qwc_services_core.runtime_config import RuntimeConfig
+from qwc_services_core.tenant_handler import TenantHandler, TenantPrefixMiddleware, TenantSessionInterface
+
 from access_control import AccessControl
-from controllers import UsersController, GroupsController, RolesController, \
-    ResourcesController, PermissionsController, RegistrableGroupsController, \
-    RegistrationRequestsController
+from controllers import (
+    GroupsController,
+    PermissionsController,
+    RegistrableGroupsController,
+    RegistrationRequestsController,
+    ResourcesController,
+    RolesController,
+    UsersController,
+)
 from utils import i18n
 
 SKIP_LOGIN = os.environ.get('SKIP_LOGIN', 'False').lower() == 'true'
@@ -146,13 +159,13 @@ def load_plugins():
         plugins_loaded = True
         app.config['PLUGINS'] = []
         for plugin in handler().config().get("plugins", []):
-            app.logger.info("Loading plugin '%s'" % plugin)
+            app.logger.info(f"Loading plugin '{plugin}'")
             try:
                 mod = importlib.import_module("plugins." + plugin)
                 mod.load_plugin(app, handler)
                 app.config['PLUGINS'].append({"id": plugin, "name": mod.name})
             except Exception as e:
-                app.logger.warning("Could not load plugin %s: %s" % (plugin, str(e)))
+                app.logger.warning(f"Could not load plugin {plugin}: {e}")
         app._got_first_request = True
 
 
@@ -163,13 +176,13 @@ def assert_admin_role():
         return
 
     identity = get_identity()
-    app.logger.debug("Access with identity %s" % identity)
+    app.logger.debug(f"Access with identity {identity}")
     if not access_control.is_admin(identity):
         if SKIP_LOGIN:
-            app.logger.info("Login skipped for user %s" % identity)
-            pass  # Allow access without login
+            # Allow access without login
+            app.logger.info(f"Login skipped for user {identity}")
         else:
-            app.logger.info("Access denied for user %s" % identity)
+            app.logger.info(f"Access denied for user {identity}")
             prefix = auth_path_prefix()
             if identity:
                 # Already logged in, but not with admin role
@@ -181,29 +194,22 @@ def assert_admin_role():
                     admin_gui_title=admin_gui_title,
                     favicon=favicon,
                     i18n=i18n,
-                    login_url=prefix + '/logout?url=%s' % request.url
+                    login_url=prefix + f'/logout?url={request.url}'
                 )
             else:
-                return redirect(prefix + '/login?url=%s' % request.url)
+                return redirect(prefix + f'/login?url={request.url}')
 
 
 @app.route('/logout')
 def logout():
     prefix = auth_path_prefix()
-    return redirect(prefix + '/logout?url=%s' % request.url.replace(
-        "/logout", ""))
+    return redirect(f'{prefix}/logout?url=' + request.url.replace("/logout", ""))
 
 def home_modules(config):
     """ Return the enabled home page modules, in display order """
-    have_config_generator = True if config.get(
-        "config_generator_service_url",
-        "http://qwc-config-service:9090"
-    ) else False
-    have_qgis_server = True if config.get(
-        "default_qgis_server_url",
-        "http://qwc-qgis-server/ows"
-    ) else False
-    solr_index_update_enabled = True if config.get('solr_service_url', '') else False
+    have_config_generator = bool(config.get("config_generator_service_url", "http://qwc-config-service:9090"))
+    have_qgis_server = bool(config.get("default_qgis_server_url", "http://qwc-qgis-server/ows"))
+    solr_index_update_enabled = bool(config.get('solr_service_url', ''))
 
     modules = [
         {'id': 'config_generator', 'enabled': have_config_generator},
@@ -322,16 +328,13 @@ def update_solr_index():
         try:
             # copy tenant config file to Solr configs dir
             file_name = os.path.basename(solr_tenant_dih_config_file)
-            app.logger.info(
-                "Updating Solr config file '%s' for tenant '%s'" %
-                (file_name, tenant)
-            )
+            app.logger.info(f"Updating Solr config file '{file_name}' for tenant '{tenant}'")
             copyfile(
                 solr_tenant_dih_config_file,
                 os.path.join(solr_config_path, file_name)
             )
         except Exception as e:
-            msg = "Could not copy Solr tenant config:\n%s" % e
+            msg = f"Could not copy Solr tenant config:\n{e}"
             app.logger.error(msg)
             abort(500, msg)
 
@@ -340,16 +343,16 @@ def update_solr_index():
 
         # clear search index for tenant
         url = urllib.parse.urljoin(solr_service_url, "update?commitWithin=1000")
-        data = {'delete': {'query': "tenant:%s" % tenant}}
+        data = {'delete': {'query': f"tenant:{tenant}"}}
         headers = {'content-type': 'application/json'}
-        app.logger.info("Clearing Solr search index for tenant '%s'" % tenant)
+        app.logger.info(f"Clearing Solr search index for tenant '{tenant}'")
         response = requests.post(
             url, data=json.dumps(data), headers=headers, timeout=timeout
         )
         if response.status_code != 200:
             abort(
                 response.status_code,
-                "Could not clear Solr search index:\n%s" % response.text
+                f"Could not clear Solr search index:\n{response.text}"
             )
 
         # wait until index has been cleared
@@ -358,15 +361,15 @@ def update_solr_index():
         )
         solr_update_check_wait = config.get('solr_update_check_wait', 5)
         num_found = -1
-        for i in range(solr_update_check_max_retries):
+        for _i in range(solr_update_check_max_retries):
             time.sleep(solr_update_check_wait)
 
             # send dummy query with tenant filter
             url = urllib.parse.urljoin(
                 solr_service_url,
-                "select?omitHeader=true&q=tenant:%s&rows=0" % tenant
+                f"select?omitHeader=true&q=tenant:{tenant}&rows=0"
             )
-            app.logger.info("Checking result count for tenant '%s'" % tenant)
+            app.logger.info(f"Checking result count for tenant '{tenant}'")
             response = requests.get(url, timeout=timeout)
 
             # check if result count is 0
@@ -376,38 +379,22 @@ def update_solr_index():
                 break
 
         if num_found != 0:
-            abort(
-                500,
-                "Solr search index could not be cleared (%s results)" %
-                num_found
-            )
+            abort(500, f"Solr search index could not be cleared ({num_found} results)")
 
         # update search index for tenant
-        url = urllib.parse.urljoin(
-            solr_service_url,
-            "%s?command=full-import&clean=false" % solr_tenant_dih
-        )
-        app.logger.info(
-            "Updating Solr search index for '%s' for tenant '%s'" %
-            (solr_tenant_dih, tenant)
-        )
+        url = urllib.parse.urljoin(solr_service_url, f"{solr_tenant_dih}?command=full-import&clean=false")
+        app.logger.info(f"Updating Solr search index for '{solr_tenant_dih}' for tenant '{tenant}'")
         response = requests.get(url, timeout=timeout)
         if response.status_code != 200:
-            abort(
-                response.status_code,
-                "Could not create Solr search index:\n%s" % response.text
-            )
+            abort(response.status_code, f"Could not create Solr search index:\n{response.text}")
 
         # wait until index has been updated
-        for i in range(solr_update_check_max_retries):
+        for _i in range(solr_update_check_max_retries):
             time.sleep(solr_update_check_wait)
 
             # check status for tenant
-            url = urllib.parse.urljoin(
-                solr_service_url,
-                "%s?command=status" % solr_tenant_dih
-            )
-            app.logger.info("Checking Solr status for tenant '%s'" % tenant)
+            url = urllib.parse.urljoin(solr_service_url, f"{solr_tenant_dih}?command=status")
+            app.logger.info(f"Checking Solr status for tenant '{tenant}'")
             response = requests.get(url, timeout=timeout)
 
             status_response = json.loads(response.text)
@@ -417,22 +404,16 @@ def update_solr_index():
                     'statusMessages', {}
                 )
                 if not import_failed:
-                    msg = (
-                        "Solr search index for tenant '%s' "
-                        "has been successfully updated" % tenant
-                    )
+                    msg = f"Solr search index for tenant '{tenant}' has been successfully updated"
                     app.logger.info(msg)
-                    return (msg)
+                    return msg
                 else:
-                    abort(
-                        500,
-                        "Solr full import failed. Check Solr logs for errors."
-                    )
+                    abort(500, "Solr full import failed. Check Solr logs for errors.")
 
         # if still updating
-        return ("Started Solr search index update for tenant '%s'" % tenant)
+        return f"Started Solr search index update for tenant '{tenant}'"
     except Exception as e:
-        msg = "Could not update Solr search index:\n%s" % e
+        msg = f"Could not update Solr search index:\n{e}"
         app.logger.error(msg)
         abort(500, msg)
 
@@ -457,7 +438,7 @@ def proxy():
             url_permitted = True
             break
     if not url_permitted:
-        app.logger.info("Proxy forbidden for URL '%s'" % url)
+        app.logger.info(f"Proxy forbidden for URL '{url}'")
         abort(403)
 
     # settings for proxy to internal services
@@ -478,7 +459,7 @@ def proxy():
     elif request.method == 'DELETE':
         res = requests.delete(url, stream=True, timeout=PROXY_TIMEOUT)
     else:
-        raise "Invalid operation"
+        raise RuntimeError("Invalid operation")
     response = Response(stream_with_context(res.iter_content(chunk_size=1024)),
                         status=res.status_code)
     response.headers['content-type'] = res.headers['content-type']

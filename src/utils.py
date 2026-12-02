@@ -13,13 +13,12 @@ for locale in dict.fromkeys([DEFAULT_LOCALE, FALLBACK_LOCALE]):
         # Get the directory of utils.py
         script_directory = pathlib.Path(__file__).resolve().parent
         # Adjust the path based on the script directory
-        path = script_directory / 'translations/{}.json'.format(locale)
-        with open(path, 'r') as f:
+        path = script_directory / f'translations/{locale}.json'
+        with open(path) as f:
             translations[locale] = json.load(f)
-    except Exception as e:
+    except Exception as e:  # noqa: PERF203
         logging.error(
-            "Failed to load translation strings for locale '%s' from %s\n%s"
-            % (locale, path, e)
+            f"Failed to load translation strings for locale '{locale}' from {path}\n{e}"
         )
 
 def lookup_translation(value, locale = DEFAULT_LOCALE, fallback = True):
@@ -35,19 +34,16 @@ def lookup_translation(value, locale = DEFAULT_LOCALE, fallback = True):
     for lookup_locale in (locale, FALLBACK_LOCALE) if fallback else (locale,):
         lookup = translations.get(lookup_locale, {})
         for part in parts:
-            if isinstance(lookup, dict):
-                # get next lookup level
-                lookup = lookup.get(part)
-            else:
-                # lookup level too deep
-                lookup = None
+            # get next lookup level, if available
+            lookup = lookup.get(part) if isinstance(lookup, dict) else None
             if lookup is None:
                 break
         if isinstance(lookup, str):
             return lookup
     return None
 
-def i18n(value, args = [],locale = DEFAULT_LOCALE) : 
+def i18n(value, args = None, locale = DEFAULT_LOCALE):
+    args = args or []
     text = lookup_translation(value, locale)
     # return input value if not found
     return (value if text is None else text).format(*args)
