@@ -183,8 +183,8 @@ class PermissionsController(Controller):
 
             # query resource types
             resource_types = OrderedDict()
-            resource_whitelist = self.handler().config().get("resource_whitelist", [])
-            resource_blacklist = self.handler().config().get("resource_blacklist", [])
+            resource_whitelist = self.handler().config().get("resource_whitelist")
+            resource_blacklist = self.handler().config().get("resource_blacklist")
             if resource_whitelist:
                 query = session.query(self.ResourceType) \
                     .filter(self.ResourceType.name.in_(resource_whitelist)) \

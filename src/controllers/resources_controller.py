@@ -209,8 +209,8 @@ class ResourcesController(Controller):
 
             # query resource types
             resource_types = OrderedDict()
-            resource_whitelist = self.handler().config().get("resource_whitelist", [])
-            resource_blacklist = self.handler().config().get("resource_blacklist", [])
+            resource_whitelist = self.handler().config().get("resource_whitelist")
+            resource_blacklist = self.handler().config().get("resource_blacklist")
             if resource_whitelist:
                 query = session.query(self.ResourceType) \
                     .filter(self.ResourceType.name.in_(resource_whitelist)) \
@@ -222,10 +222,7 @@ class ResourcesController(Controller):
             for resource_type in query.all():
                 resource_types[resource_type.name] = resource_type.description
 
-        have_config_generator = True if self.handler().config().get(
-            "config_generator_service_url",
-            "http://qwc-config-service:9090"
-        ) else False
+        have_config_generator = True if self.handler().config().get("config_generator_service_url") else False
 
         return render_template(
             '%s/index.html' % self.templates_dir, resources=resources,
@@ -349,8 +346,8 @@ class ResourcesController(Controller):
 
         with self.session() as session:
             # query resource types
-            resource_whitelist = self.handler().config().get("resource_whitelist", [])
-            resource_blacklist = self.handler().config().get("resource_blacklist", [])
+            resource_whitelist = self.handler().config().get("resource_whitelist")
+            resource_blacklist = self.handler().config().get("resource_blacklist")
             if resource_whitelist:
                 query = session.query(self.ResourceType) \
                     .filter(self.ResourceType.name.in_(resource_whitelist)) \
@@ -556,10 +553,7 @@ class ResourcesController(Controller):
     def import_maps(self):
         """Import map resources."""
         # get config generator URL
-        config_generator_service_url = self.handler().config().get(
-            "config_generator_service_url",
-            "http://qwc-config-service:9090"
-        )
+        config_generator_service_url = self.handler().config().get("config_generator_service_url")
 
         session = None
         try:
@@ -621,10 +615,7 @@ class ResourcesController(Controller):
     def _check_unused_resources(self, resources):
         """Check for unreferenced resources."""
         # get config generator URL
-        config_generator_service_url = self.handler().config().get(
-            "config_generator_service_url",
-            "http://qwc-config-service:9090"
-        )
+        config_generator_service_url = self.handler().config().get("config_generator_service_url")
         url = urljoin(config_generator_service_url, "resources")
         tenant = self.handler().tenant
         params = {'tenant': tenant, 'use_cached_project_metadata': '1'}
@@ -726,10 +717,7 @@ class ResourcesController(Controller):
 
         if resource is not None:
             # get config generator URL
-            config_generator_service_url = self.handler().config().get(
-                "config_generator_service_url",
-                "http://qwc-config-service:9090"
-            )
+            config_generator_service_url = self.handler().config().get("config_generator_service_url")
             if resource.type == 'map':
                 with self.session() as session, session.begin():
                     self.import_layers(
@@ -852,10 +840,7 @@ class ResourcesController(Controller):
                     parent_resource = self.find_resource(id, session)
                 if parent_resource is not None:
                     # get config generator URL
-                    config_generator_service_url = self.handler().config().get(
-                        "config_generator_service_url",
-                        "http://qwc-config-service:9090"
-                    )
+                    config_generator_service_url = self.handler().config().get("config_generator_service_url")
                     type = form.import_type.data
                     if parent_resource.type == 'map':
 

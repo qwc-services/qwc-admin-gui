@@ -57,7 +57,7 @@ app.config['WTF_CSRF_SSL_STRICT'] = os.environ.get(
     'WTF_CSRF_SSL_STRICT', 'True').lower() == 'true'
 
 # enable CSRF protection
-CSRFProtect(app)
+csrf = CSRFProtect(app)
 # load Bootstrap extension
 Bootstrap5(app)
 
@@ -90,6 +90,9 @@ app.session_interface = TenantSessionInterface()
 
 db_engine = DatabaseEngine()
 
+def public_route(func):
+    func.is_public = True
+    return func
 
 class TenantConfigHandler:
     def __init__(self, tenant, db_engine, logger):
@@ -97,7 +100,7 @@ class TenantConfigHandler:
         self._db_engine = db_engine
         self.logger = logger
 
-        config_handler = RuntimeConfig("adminGui", logger)
+        config_handler = RuntimeConfig("adminGui", logger, 'qwc-admin-gui.json')
         self._config = config_handler.tenant_config(tenant)
 
     def config(self):
@@ -107,11 +110,10 @@ class TenantConfigHandler:
         return self._db_engine
 
     def conn_str(self):
-        return self._config.get(
-            'db_url', 'postgresql:///?service=qwc_configdb')
+        return self._config.get('db_url')
 
     def qwc_config_schema(self):
-        return self._config.get('qwc_config_schema', 'qwc_config')
+        return self._config.get('qwc_config_schema')
 
 
 def handler():
@@ -126,9 +128,9 @@ def handler():
 
 def auth_path_prefix():
     tenant = tenant_handler.tenant()
-    config_handler = RuntimeConfig("adminGui", app.logger)
+    config_handler = RuntimeConfig("adminGui", app.logger, 'qwc-admin-gui.json')
     config = config_handler.tenant_config(tenant)
-    auth_path = config.get('auth_service_url', '/auth/')
+    auth_path = config.get('auth_service_url')
     return app.session_interface.tenant_path_prefix().rstrip("/") + "/" + auth_path.lstrip("/")
 
 
@@ -158,7 +160,7 @@ def load_plugins():
         app._got_first_request = False
         plugins_loaded = True
         app.config['PLUGINS'] = []
-        for plugin in handler().config().get("plugins", []):
+        for plugin in handler().config().get("plugins"):
             app.logger.info(f"Loading plugin '{plugin}'")
             try:
                 mod = importlib.import_module("plugins." + plugin)
@@ -172,7 +174,8 @@ def load_plugins():
 @app.before_request
 @optional_auth
 def assert_admin_role():
-    if request.path.startswith(('/bootstrap/static/', '/ready', '/healthz')):
+    view_func = app.view_functions.get(request.endpoint) if request.endpoint else None
+    if view_func and getattr(view_func, "is_public", False):
         return
 
     identity = get_identity()
@@ -187,7 +190,7 @@ def assert_admin_role():
             if identity:
                 # Already logged in, but not with admin role
                 config = handler().config()
-                admin_gui_title = config.get('admin_gui_title', i18n('interface.main.title'))
+                admin_gui_title = config.get('admin_gui_title') or i18n('interface.main.title')
                 favicon = config.get('favicon')
                 return render_template(
                     'templates/access_denied.html',
@@ -207,9 +210,9 @@ def logout():
 
 def home_modules(config):
     """ Return the enabled home page modules, in display order """
-    have_config_generator = bool(config.get("config_generator_service_url", "http://qwc-config-service:9090"))
-    have_qgis_server = bool(config.get("default_qgis_server_url", "http://qwc-qgis-server/ows"))
-    solr_index_update_enabled = bool(config.get('solr_service_url', ''))
+    have_config_generator = bool(config.get("config_generator_service_url"))
+    have_qgis_server = bool(config.get("default_qgis_server_url"))
+    solr_index_update_enabled = bool(config.get('solr_service_url'))
 
     modules = [
         {'id': 'config_generator', 'enabled': have_config_generator},
@@ -223,8 +226,8 @@ def home_modules(config):
 @app.route('/')
 def home():
     config = handler().config()
-    admin_gui_title = config.get('admin_gui_title', i18n('interface.main.title'))
-    admin_gui_subtitle = config.get('admin_gui_subtitle', i18n('interface.main.subtitle'))
+    admin_gui_title = config.get('admin_gui_title') or i18n('interface.main.title')
+    admin_gui_subtitle = config.get('admin_gui_subtitle') or i18n('interface.main.subtitle')
     favicon = config.get('favicon')
     return render_template(
         'templates/home.html',
@@ -244,9 +247,7 @@ def plugin_static(plugin, filename):
 
 def proxy_config_generator(endpoint):
     current_handler = handler()
-    req_url = current_handler.config().get(
-        "config_generator_service_url", "http://qwc-config-service:9090"
-    ).rstrip('/') + endpoint
+    req_url = current_handler.config().get("config_generator_service_url").rstrip('/') + endpoint
 
     params = {
         "tenant": current_handler.tenant,
@@ -276,12 +277,8 @@ def qgis_server_logs():
     """ Return qgis server logs """
 
     current_handler = handler()
-    default_qgis_server_url = current_handler.config().get(
-        "default_qgis_server_url",
-        "http://qwc-qgis-server/ows").rstrip('/')
-    ows_prefix = current_handler.config().get(
-        "ows_prefix",
-        "/ows").rstrip('/')
+    default_qgis_server_url = current_handler.config().get("default_qgis_server_url").rstrip('/')
+    ows_prefix = current_handler.config().get("ows_prefix").rstrip('/')
     if default_qgis_server_url.endswith(ows_prefix):
         default_qgis_server_url = default_qgis_server_url[:-len(ows_prefix)]
 
@@ -310,19 +307,19 @@ def update_solr_index():
     config = handler().config()
     tenant = handler().tenant
 
-    solr_service_url = config.get('solr_service_url', '')
+    solr_service_url = config.get('solr_service_url')
     if not solr_service_url:
         abort(404, "Missing config for 'solr_service_url'")
 
     # get DataImportHandler for tenant
-    solr_tenant_dih = config.get('solr_tenant_dih', '')
+    solr_tenant_dih = config.get('solr_tenant_dih')
     if not solr_tenant_dih:
         abort(500, "Missing config for 'solr_tenant_dih'")
 
     # get optional source DataImportHandler config file for tenant
-    solr_tenant_dih_config_file = config.get('solr_tenant_dih_config_file', '')
+    solr_tenant_dih_config_file = config.get('solr_tenant_dih_config_file')
     # get optional target path for Solr configs
-    solr_config_path = config.get('solr_config_path', '')
+    solr_config_path = config.get('solr_config_path')
 
     if solr_tenant_dih_config_file and solr_config_path:
         try:
@@ -339,7 +336,7 @@ def update_solr_index():
             abort(500, msg)
 
     try:
-        timeout = config.get('proxy_timeout', 60)
+        timeout = config.get('proxy_timeout')
 
         # clear search index for tenant
         url = urllib.parse.urljoin(solr_service_url, "update?commitWithin=1000")
@@ -356,10 +353,8 @@ def update_solr_index():
             )
 
         # wait until index has been cleared
-        solr_update_check_max_retries = config.get(
-            'solr_update_check_max_retries', 10
-        )
-        solr_update_check_wait = config.get('solr_update_check_wait', 5)
+        solr_update_check_max_retries = config.get('solr_update_check_max_retries')
+        solr_update_check_wait = config.get('solr_update_check_wait')
         num_found = -1
         for _i in range(solr_update_check_max_retries):
             time.sleep(solr_update_check_wait)
@@ -428,8 +423,7 @@ def proxy():
     url = request.args.get('url')
     current_handler = handler()
 
-    PROXY_URL_WHITELIST = current_handler.config().get(
-        "proxy_url_whitelist", [])
+    PROXY_URL_WHITELIST = current_handler.config().get("proxy_url_whitelist")
 
     # check if URL is in whitelist
     url_permitted = False
@@ -442,8 +436,7 @@ def proxy():
         abort(403)
 
     # settings for proxy to internal services
-    PROXY_TIMEOUT = current_handler.config().get(
-        "proxy_timeout", 60)
+    PROXY_TIMEOUT = current_handler.config().get("proxy_timeout")
 
     # forward request
     if request.method == 'GET':
@@ -465,15 +458,43 @@ def proxy():
     response.headers['content-type'] = res.headers['content-type']
     return response
 
+""" service info endpoint """
+@app.route("/service_info")
+@public_route
+def service_info():
+    return jsonify({
+        "name": "adminGui"
+    })
+
+""" schema endpoint """
+@app.route("/schema.json")
+@public_route
+def config_schema():
+    with open(RuntimeConfig.schema_path('qwc-admin-gui.json')) as fh:
+        return jsonify(json.load(fh))
+
+""" config validation endpoint """
+@app.route("/validate_config", methods=['POST'])
+@public_route
+@csrf.exempt
+def validate_config():
+    handler = RuntimeConfig("adminGui", app.logger, 'qwc-admin-gui.json')
+    config = request.get_json()
+    if config is None:
+        return jsonify({"errors": "Invalid or missing JSON payload"}), 400
+
+    return jsonify(handler.validate(config))
 
 """ readyness probe endpoint """
 @app.route("/ready", methods=['GET'])
+@public_route
 def ready():
     return jsonify({"status": "OK"})
 
 
 """ liveness probe endpoint """
 @app.route("/healthz", methods=['GET'])
+@public_route
 def healthz():
     return jsonify({"status": "OK"})
 

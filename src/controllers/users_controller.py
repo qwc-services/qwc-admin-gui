@@ -78,11 +78,8 @@ class UsersController(Controller):
         """
 
         # get custom user info fields
-        user_info_fields = self.handler().config().get(
-            "user_info_fields", [])
-        group_displayfield = self.handler().config().get(
-            'group_displayfield', 'name'
-        )
+        user_info_fields = self.handler().config().get("user_info_fields")
+        group_displayfield = self.handler().config().get('group_displayfield')
         # make sure that all python strings
         # are in double quotes and not single quotes
         user_info_fields = json.loads(
@@ -92,8 +89,7 @@ class UsersController(Controller):
         form = UserForm(self.config_models, user_info_fields, obj=resource)
 
         # show TOTP fields?
-        form.totp_enabled = self.handler().config().get(
-            "totp_enabled", False)
+        form.totp_enabled = self.handler().config().get("totp_enabled")
 
         with self.session() as session:
             self.update_form_collection(
@@ -141,8 +137,7 @@ class UsersController(Controller):
 
         user.failed_sign_in_count = form.failed_sign_in_count.data or 0
 
-        totp_enabled = self.handler().config().get(
-            "totp_enabled", False)
+        totp_enabled = self.handler().config().get("totp_enabled")
 
         if totp_enabled:
             if form.totp_secret.data:
@@ -220,10 +215,10 @@ class UsersController(Controller):
 
         :param obj user: The user resource
         """
-        app_name = self.handler().config().get("application_name", "QWC")
-        app_url = self.handler().config().get("application_url",
-            os.path.dirname(url_for('home', _external=True).rstrip("/")) + "/"
-        )
+        app_name = self.handler().config().get("application_name")
+        app_url = self.handler().config().get("application_url")
+        if not app_url:
+            app_url = os.path.dirname(url_for('home', _external=True).rstrip("/")) + "/"
 
         locale = os.environ.get('DEFAULT_LOCALE', 'en')
         try:

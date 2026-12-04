@@ -178,7 +178,7 @@ class Controller:
                 }
             }
 
-        group_displayfield = self.handler().config().get('group_displayfield', 'name')
+        group_displayfield = self.handler().config().get('group_displayfield')
         return render_template(
             '%s/index.html' % self.templates_dir, resources=resources,
             endpoint_suffix=self.endpoint_suffix, pkey=self.resource_pkey(),

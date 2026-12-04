@@ -28,7 +28,7 @@ class ThemeUtils():
                 e.strerror))
             return {}
 
-        themes_config = tenant_config.get("themesConfig", None)
+        themes_config = tenant_config.get("themesConfig")
 
         if isinstance(themes_config, str):
             themes_config_path = themes_config
@@ -68,7 +68,7 @@ class ThemeUtils():
             return False
 
         baksuffix = "%s.bak" % datetime.datetime.now(datetime.UTC).strftime("-%Y%m%d-%H%M%S")
-        themes_config = tenant_config.get("themesConfig", None)
+        themes_config = tenant_config.get("themesConfig")
 
         if isinstance(themes_config, str):
             themes_config_path = themes_config
@@ -227,9 +227,8 @@ class ThemeUtils():
         """Return QGIS project file names from QGIS_RESOURCES_PATH"""
         current_handler = handler()
         resources_path = current_handler.config().get("qgs_resources_path")
-        ogc_service_url = current_handler.config().get("ogc_service_url")
-        ows_prefix = current_handler.config().get("ows_prefix", urlparse(ogc_service_url).path)
-        project_ext = current_handler.config().get("qgis_project_extension", ".qgs")
+        ows_prefix = current_handler.config().get("ows_prefix")
+        project_ext = current_handler.config().get("qgis_project_extension")
 
         projects = []
         app.logger.info(resources_path)

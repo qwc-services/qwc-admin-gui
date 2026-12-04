@@ -24,7 +24,7 @@ class InfoTemplatesController():
         self.mapthumb_path = os.path.join(qwc2_path, "assets/img/mapthumbs/")
         self.featureInfoconfig = featureInfoconfig
         self.info_templates_path = current_handler.config().get("info_templates_path")
-        self.ows_prefix = urlparse(current_handler.config().get("ows_prefix", "")).path.rstrip("/") + "/"
+        self.ows_prefix = urlparse(current_handler.config().get("ows_prefix")).path.rstrip("/") + "/"
         self.default_qgis_server_url = current_handler.config().get("default_qgis_server_url")
         db_engine = current_handler.db_engine()
         self.config_models = ConfigModels(

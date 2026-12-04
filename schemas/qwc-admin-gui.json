@@ -20,82 +20,59 @@
       "title": "Config options",
       "type": "object",
       "properties": {
-        "db_url": {
-          "description": "DB connection URL",
+        "admin_gui_title": {
+          "description": "Title displayed in Admin Gui home page. If empty, `QWC Admin` (localized) is used.",
+          "default": null,
           "type": "string"
         },
-        "qwc_config_schema": {
-          "description": "The name of the DB schema which stores the qwc config. Default: qwc_config",
+        "admin_gui_subtitle": {
+          "description": "Subtitle displayed in Admin Gui home page. If empty, `Administration tool for QWC services` (localized) is used.",
+          "default": null,
+          "type": "string"
+        },
+        "application_name": {
+          "description": "The application name to display in the invite emails.",
+          "default": "QWC",
+          "type": "string"
+        },
+        "application_url": {
+          "description": "The application URL to display in the invite emails. If empty, it is computed from the Admin GUI URL.",
+          "default": "",
+          "type": "string"
+        },
+        "auth_service_url": {
+          "description": "URL to auth service, used for login redirects.",
+          "default": "/auth",
           "type": "string"
         },
         "config_generator_service_url": {
           "description": "Config generator URL",
+          "default": "http://qwc-config-service:9090",
           "type": "string"
         },
-        "auth_service_url": {
-          "description": "URL to auth service, used for login redirects. Default: `/auth/`",
+        "db_url": {
+          "description": "DB connection URL",
+          "default": "'postgresql:///?service=qwc_configdb'",
           "type": "string"
         },
-        "totp_enabled": {
-          "description": "Show TOTP fields for two factor authentication",
-          "type": "boolean"
-        },
-        "user_info_fields": {
-          "description": "Additional user fields",
-          "type": "array",
-          "items": {
-            "type": "object"
-          }
-        },
-        "proxy_url_whitelist": {
-          "description": "List of RegExes for whitelisted URLs",
-          "type": "array",
-          "items": {
-            "type": "object"
-          }
-        },
-        "proxy_timeout": {
-          "description": "Timeout in seconds for proxy requests",
-          "type": "integer"
-        },
-        "admin_gui_title": {
-          "description": "Title displayed in Admin Gui home page",
+        "default_qgis_server_url": {
+          "description": "The default Qgis server URL. Required for 'themes' plugin.",
+          "default": "http://qwc-qgis-server/ows",
           "type": "string"
-        },
-        "admin_gui_subtitle": {
-          "description": "Subtitle displayed in Admin Gui home page",
-          "type": "string"
-        },
-        "solr_service_url": {
-          "description": "Solr Service base URL for collection",
-          "type": "string"
-        },
-        "solr_tenant_dih": {
-          "description": "Solr DataImportHandler for tenant",
-          "type": "string"
-        },
-        "solr_tenant_dih_config_file": {
-          "description": "Path to source DataImportHandler config file for tenant",
-          "type": "string"
-        },
-        "solr_config_path": {
-          "description": "Path to Solr configs",
-          "type": "string"
-        },
-        "solr_update_check_wait": {
-          "description": "Wait time in seconds for checks during Solr index update",
-          "type": "number"
-        },
-        "solr_update_check_max_retries": {
-          "description": "Max number of retries for checks during Solr index update",
-          "type": "integer"
         },
         "favicon":{
           "description": "URL to favicon",
+          "default": null,
           "type": "string"
         },
-        "plugins": {
-          "description": "List of plugins to load",
+        "group_displayfield": {
+          "description": "The group displayfield used in the group index list and user/roles edit forms.",
+          "default": "name",
+          "type": "string"
+        },
+        "input_config_files": {
+          "description": "The names of the input_config_files inside `input_config_path` which sould be editable.",
+          "default": ["config.json", "tenantConfig.json"],
           "type": "array",
           "items": {
             "type": "string"
@@ -103,49 +80,111 @@
         },
         "input_config_path": {
           "description": "The path to the input configs. Required for 'themes' and 'config_editor' plugin.",
+          "default": null,
           "type": "string"
         },
-        "input_config_files": {
-          "description": "The names of the input_config_files inside `input_config_path` which sould be editable. Defaults to `['config.json', 'tenantConfig.json']`.",
+        "info_templates_path": {
+          "description": "The path to the html info templates. Required for 'themes' plugin.",
+          "default": null,
+          "type": "string"
+        },
+        "news_file": {
+          "description": "Path to the news.html, required for the News Popup plugin.",
+          "default": null,
+          "type": "string"
+        },
+        "ows_prefix": {
+          "description": "The OGC service URL path prefix, i.e. /ows. Required for 'themes' plugin.",
+          "default": "/ows",
+          "type": "string"
+        },
+        "proxy_timeout": {
+          "description": "Timeout in seconds for proxy requests",
+          "default": 60,
+          "type": "integer"
+        },
+        "proxy_url_whitelist": {
+          "description": "List of RegExes for whitelisted URLs",
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "plugins": {
+          "description": "List of plugins to load",
+          "default": [],
           "type": "array",
           "items": {
             "type": "string"
           }
         },
-        "qwc2_path": {
-          "description": "The path to QWC2 files. Required for 'themes' and 'alkis' plugins.",
+        "qgis_project_extension": {
+          "description": "The QGIS project file extension to look for.",
+          "default": ".qgs",
           "type": "string"
         },
         "qgs_resources_path": {
           "description": "The path to the QGIS projects. Required for 'themes' plugin.",
+          "default": null,
           "type": "string"
         },
-        "info_templates_path": {
-          "description": "The path to the html info templates. Required for 'themes' plugin.",
+        "qwc_config_schema": {
+          "description": "The name of the DB schema which stores the qwc config.",
+          "default": "qwc_config",
           "type": "string"
         },
-        "ows_prefix": {
-          "description": "The OGC service URL path prefix, i.e. /ows. Required for 'themes' plugin.",
+        "qwc2_path": {
+          "description": "The path to QWC2 files. Required for 'themes' and 'alkis' plugins.",
+          "default": null,
           "type": "string"
         },
-        "qgis_project_extension": {
-          "description": "The QGIS project file extension to look for. Default: '.qgs'",
+        "solr_config_path": {
+          "description": "Path to Solr configs",
+          "default": "",
           "type": "string"
         },
-        "default_qgis_server_url": {
-          "description": "The default Qgis server URL. Required for 'themes' plugin.",
+        "solr_service_url": {
+          "description": "Solr Service base URL for collection",
+          "default": "",
           "type": "string"
         },
-        "application_name": {
-          "description": "The application name to display in the invite emails. Default: 'QWC'",
+        "solr_tenant_dih": {
+          "description": "Solr DataImportHandler for tenant",
+          "default": "",
           "type": "string"
         },
-        "application_url": {
-          "description": "The application URL to display in the invite emails. Default: computed from the Admin GUI URL'",
+        "solr_tenant_dih_config_file": {
+          "description": "Path to source DataImportHandler config file for tenant",
+          "default": "",
           "type": "string"
         },
-        "group_displayfield": {
-          "description": "The group displayfield used in the group index list and user/roles edit forms. Default: 'name'.",
+        "solr_update_check_max_retries": {
+          "description": "Max number of retries for checks during Solr index update",
+          "default": 10,
+          "type": "integer"
+        },
+        "solr_update_check_wait": {
+          "description": "Wait time in seconds for checks during Solr index update",
+          "default": 5,
+          "type": "number"
+        },
+        "totp_enabled": {
+          "description": "Show TOTP fields for two factor authentication",
+          "default": false,
+          "type": "boolean"
+        },
+        "user_info_fields": {
+          "description": "Additional user fields",
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "viewer_config_file": {
+          "description": "Path to the viewer `config.json`, required for the News Popup plugin.",
+          "default": null,
           "type": "string"
         }
       },
@@ -153,10 +192,12 @@
         "db_url",
         "config_generator_service_url",
         "totp_enabled"
-      ]
+      ],
+      "additionalProperties": false
     },
     "resource_blacklist": {
       "description": "List of resource types to blacklist.",
+      "default": [],
       "type": "array",
       "items": {
         "type": "string"
@@ -164,6 +205,7 @@
     },
     "resource_whitelist": {
       "description": "List of resource types to whitelist.",
+      "default": [],
       "type": "array",
       "items": {
         "type": "string"

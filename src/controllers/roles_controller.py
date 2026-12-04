@@ -67,7 +67,7 @@ class RolesController(Controller):
         :param bool edit_form: Set if edit form
         """
         form = RoleForm(self.config_models, obj=resource)
-        group_displayfield = self.handler().config().get('group_displayfield', 'name')
+        group_displayfield = self.handler().config().get('group_displayfield')
 
         with self.session() as session:
             self.update_form_collection(
