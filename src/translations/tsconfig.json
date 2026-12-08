@@ -40,6 +40,7 @@
     "interface.common.resource",
     "interface.common.role",
     "interface.common.roles",
+    "interface.common.select",
     "interface.common.title",
     "interface.common.type",
     "interface.common.url",

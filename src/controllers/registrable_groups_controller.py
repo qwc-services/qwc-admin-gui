@@ -2,6 +2,7 @@ from sqlalchemy import or_
 from sqlalchemy.orm import joinedload
 
 from forms import RegistrableGroupForm
+from utils import i18n
 
 from .controller import Controller
 
@@ -84,7 +85,7 @@ class RegistrableGroupsController(Controller):
             groups = query.all()
 
         # set choices for group select field
-        form.group_id.choices = [(0, "")] + [
+        form.group_id.choices = [(0, i18n('interface.common.select'))] + [
             (t.id, t.name) for t in groups
         ]
 

@@ -387,7 +387,7 @@ class ResourcesController(Controller):
                 form.name_choices[r.name] = r.choices
 
         # set choices for parent select field
-        form.parent_id.choices = [(0, "")] + [
+        form.parent_id.choices = [(0, i18n('interface.common.select'))] + [
             (r.id, f"{r.type}: {r.name}") for r in resources
         ]
 
@@ -438,7 +438,7 @@ class ResourcesController(Controller):
             (t.name, t.description) for t in resource_types_to_import_from_map
         ]
         # set choices for permission_role_id select field
-        form.role_id.choices = [(0, "")] + [
+        form.role_id.choices = [(0, i18n('interface.common.select'))] + [
             (r.id, r.name) for r in roles
         ]
 

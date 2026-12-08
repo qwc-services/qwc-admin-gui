@@ -295,7 +295,7 @@ class PermissionsController(Controller):
                     res.parent.name  # noqa: B018
 
         # set choices for role select field
-        form.role_id.choices = [(0, "")] + [
+        form.role_id.choices = [(0, i18n('interface.common.select'))] + [
             (r.id, r.name) for r in roles
         ]
 
@@ -305,7 +305,7 @@ class PermissionsController(Controller):
         ]
 
         # set choices for resource select field
-        form.resource_id.choices = [(0, "")] + [
+        form.resource_id.choices = [(0, i18n('interface.common.select'))] + [
             (r.id, f"{r.type}: {r.name}") for r in resources
         ]
 
