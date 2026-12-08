@@ -139,6 +139,22 @@
           "default": null,
           "type": "string"
         },
+        "resource_blacklist": {
+          "description": "List of resource types to blacklist.",
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "resource_whitelist": {
+          "description": "List of resource types to whitelist.",
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "solr_config_path": {
           "description": "Path to Solr configs",
           "default": "",
@@ -194,22 +210,6 @@
         "totp_enabled"
       ],
       "additionalProperties": false
-    },
-    "resource_blacklist": {
-      "description": "List of resource types to blacklist.",
-      "default": [],
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    },
-    "resource_whitelist": {
-      "description": "List of resource types to whitelist.",
-      "default": [],
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
     }
   },
   "required": [
