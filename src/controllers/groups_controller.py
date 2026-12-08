@@ -1,5 +1,6 @@
-from .controller import Controller
 from forms import GroupForm
+
+from .controller import Controller
 
 
 class GroupsController(Controller):
@@ -11,9 +12,7 @@ class GroupsController(Controller):
         :param Flask app: Flask application
         :param handler: Tenant config handler
         """
-        super(GroupsController, self).__init__(
-            "Group", 'groups', 'group', 'groups', app, handler
-        )
+        super().__init__("Group", 'groups', 'group', 'groups', app, handler)
 
     def resources_for_index_query(self, search_text, session):
         """Return query for groups list.
@@ -24,7 +23,7 @@ class GroupsController(Controller):
         displayfield = self.handler().config().get('group_displayfield')
         query = session.query(self.Group).order_by(self.Group.name)
         if search_text:
-            query = query.filter(getattr(self.Group, displayfield).ilike("%%%s%%" % search_text))
+            query = query.filter(getattr(self.Group, displayfield).ilike(f"%{search_text}%"))
 
         return query
 
@@ -41,10 +40,9 @@ class GroupsController(Controller):
         }
 
         order_by = sortable_columns.get(sort)
-        if order_by is not None:
-            if not sort_asc:
-                # sort in descending order
-                order_by = order_by.desc()
+        if order_by is not None and not sort_asc:
+            # sort in descending order
+            order_by = order_by.desc()
 
         return order_by
 

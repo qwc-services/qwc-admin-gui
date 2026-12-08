@@ -1,7 +1,7 @@
 from flask_wtf import FlaskForm
-from wtforms import BooleanField, IntegerField, SelectField, StringField, \
-    SubmitField
+from wtforms import BooleanField, IntegerField, SelectField, SubmitField
 from wtforms.validators import DataRequired, NumberRange, Optional
+
 from utils import i18n
 
 
@@ -11,7 +11,7 @@ class PermissionForm(FlaskForm):
         i18n('interface.common.role'), coerce=int, validators=[DataRequired()]
     )
     # list of resource types with (name, description)
-    resource_types = []
+    resource_types = []  # noqa: RUF012
     resource_id = SelectField(
         i18n('interface.common.resource'), coerce=int, validators=[DataRequired()]
     )
@@ -27,7 +27,7 @@ class PermissionForm(FlaskForm):
             }
         ]
     """
-    resource_choices = []
+    resource_choices = []  # noqa: RUF012
     priority = IntegerField(
         i18n('interface.common.form_priority'),
         validators=[

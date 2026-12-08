@@ -1,9 +1,8 @@
 import json
 import os
-import requests
-
 from urllib.parse import urlparse
 
+import requests
 
 # schema-versions.json lists the URLs of the JSON schemas used by the admin gui
 SCHEMA_VERSIONS_PATH = os.path.join(
@@ -78,18 +77,14 @@ def load_json_schema(schema_url, file_path, logger):
         with open(file_path, encoding='utf-8') as f:
             return json.load(f)
     except Exception as e:
-        logger.warning(
-            "Could not load JSON schema from %s:\n%s" % (file_path, e)
-        )
+        logger.warning(f"Could not load JSON schema from {file_path}:\n{e}")
 
-    logger.info("Downloading JSON schema from %s" % schema_url)
+    logger.info(f"Downloading JSON schema from {schema_url}")
     response = download_json_schema(schema_url)
     document = response.json()
     try:
         with open(file_path, 'wb') as f:
             f.write(response.content)
     except Exception as e:
-        logger.warning(
-            "Could not save JSON schema to %s:\n%s" % (file_path, e)
-        )
+        logger.warning(f"Could not save JSON schema to {file_path}:\n{e}")
     return document

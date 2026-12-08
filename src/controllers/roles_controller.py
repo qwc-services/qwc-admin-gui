@@ -1,8 +1,10 @@
-from .controller import Controller
-from forms import RoleForm
 from flask import flash
 from markupsafe import Markup
 from wtforms import ValidationError
+
+from forms import RoleForm
+
+from .controller import Controller
 
 
 class RolesController(Controller):
@@ -17,7 +19,7 @@ class RolesController(Controller):
         :param Flask app: Flask application
         :param handler: Tenant config handler
         """
-        super(RolesController, self).__init__(
+        super().__init__(
             "Role", 'roles', 'role', 'roles', app, handler
         )
 
@@ -29,7 +31,7 @@ class RolesController(Controller):
         """
         query = session.query(self.Role).order_by(self.Role.name)
         if search_text:
-            query = query.filter(self.Role.name.ilike("%%%s%%" % search_text))
+            query = query.filter(self.Role.name.ilike(f"%{search_text}%"))
 
         return query
 
@@ -45,10 +47,9 @@ class RolesController(Controller):
         }
 
         order_by = sortable_columns.get(sort)
-        if order_by is not None:
-            if not sort_asc:
-                # sort in descending order
-                order_by = order_by.desc()
+        if order_by is not None and not sort_asc:
+            # sort in descending order
+            order_by = order_by.desc()
 
         return order_by
 

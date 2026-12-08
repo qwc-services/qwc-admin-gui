@@ -1,13 +1,14 @@
 import os
 import secrets
 
-from flask import json, flash, redirect, render_template, url_for
+from flask import flash, json, redirect, render_template, url_for
 from flask_mail import Message
 
-from .controller import Controller
 from forms import UserForm
-
 from utils import i18n
+
+from .controller import Controller
+
 
 class UsersController(Controller):
     """Controller for user model"""
@@ -19,7 +20,7 @@ class UsersController(Controller):
         :param handler: Tenant config handler
         :param flask_mail.Mail mail: Application mailer
         """
-        super(UsersController, self).__init__(
+        super().__init__(
             "User", 'users', 'user', 'users', app, handler
         )
 
@@ -27,7 +28,7 @@ class UsersController(Controller):
 
         # send mail
         app.add_url_rule(
-            '/%s/<int:id>/sendmail' % self.base_route, 'sendmail_%s' % self.endpoint_suffix, self.reset_password_send_invite,
+            f'/{self.base_route}/<int:id>/sendmail', f'sendmail_{self.endpoint_suffix}', self.reset_password_send_invite,
             methods=['GET']
         )
 
@@ -39,7 +40,7 @@ class UsersController(Controller):
         """
         query = session.query(self.User).order_by(self.User.name)
         if search_text:
-            query = query.filter(self.User.name.ilike("%%%s%%" % search_text))
+            query = query.filter(self.User.name.ilike(f"%{search_text}%"))
 
         return query
 
@@ -55,10 +56,9 @@ class UsersController(Controller):
         }
 
         order_by = sortable_columns.get(sort)
-        if order_by is not None:
-            if not sort_asc:
-                # sort in descending order
-                order_by = order_by.desc()
+        if order_by is not None and not sort_asc:
+            # sort in descending order
+            order_by = order_by.desc()
 
         return order_by
 
@@ -223,12 +223,12 @@ class UsersController(Controller):
         locale = os.environ.get('DEFAULT_LOCALE', 'en')
         try:
             body = render_template(
-                '%s/invite_email_body.%s.txt' % (self.templates_dir, locale),
+                f'{self.templates_dir}/invite_email_body.{locale}.txt',
                 user=user, password=password, app_name=app_name, app_url=app_url
             )
-        except:
+        except Exception:
             body = render_template(
-                '%s/invite_email_body.en.txt' % (self.templates_dir),
+                f'{self.templates_dir}/invite_email_body.en.txt',
                 user=user, password=password, app_name=app_name, app_url=app_url
             )
 
@@ -243,16 +243,7 @@ class UsersController(Controller):
             # send message
             self.logger.debug(msg)
             self.mail.send(msg)
-            flash(
-                i18n('interface.users.send_mail_success'),
-                'success'
-            )
+            flash(i18n('interface.users.send_mail_success'), 'success')
         except Exception as e:
-            self.logger.error(
-                "Could not send mail to user '%s':\n%s" %
-                (user.email, e)
-            )
-            flash(
-                i18n('interface.users.send_mail_failure'),
-                'error'
-            )
+            self.logger.error(f"Could not send mail to user '{user.email}':\n{e}")
+            flash(i18n('interface.users.send_mail_failure'), 'error')

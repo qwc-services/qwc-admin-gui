@@ -3,10 +3,9 @@ import math
 
 from flask import abort, flash, redirect, render_template, request, url_for
 from markupsafe import Markup
+from qwc_services_core.config_models import ConfigModels
 from sqlalchemy.exc import IntegrityError, InternalError
 from wtforms import ValidationError
-
-from qwc_services_core.config_models import ConfigModels
 
 from utils import i18n
 
@@ -18,7 +17,7 @@ class Controller:
     """
 
     # available options for number of resources shown per page
-    PER_PAGE_OPTIONS = [10, 25, 50, 100]
+    PER_PAGE_OPTIONS = [10, 25, 50, 100]  # noqa: RUF012
     # default number of resources shown per page
     DEFAULT_PER_PAGE = 10
 
@@ -33,10 +32,10 @@ class Controller:
         :param Flask app: Flask application
         :param handler: Tenant config handler
         """
-        self.resource_name = i18n('interface.common.%s'% endpoint_suffix) or resource_name
+        self.resource_name = i18n(f'interface.common.{endpoint_suffix}') or resource_name
         self.base_route = base_route
         self.endpoint_suffix = endpoint_suffix
-        self.templates_dir = "templates/%s" % templates_dir
+        self.templates_dir = f"templates/{templates_dir}"
         self.app = app
         self.logger = app.logger
         self.handler = handler
@@ -53,36 +52,36 @@ class Controller:
 
         # index
         app.add_url_rule(
-            '/%s' % base_route, base_route, self.index, methods=['GET']
+            f'/{base_route}', base_route, self.index, methods=['GET']
         )
         # new
         app.add_url_rule(
-            '/%s/new' % base_route, 'new_%s' % suffix, self.new,
+            f'/{base_route}/new', f'new_{suffix}', self.new,
             methods=['GET']
         )
         # create
         app.add_url_rule(
-            '/%s' % base_route, 'create_%s' % suffix, self.create,
+            f'/{base_route}', f'create_{suffix}', self.create,
             methods=['POST']
         )
         # edit
         app.add_url_rule(
-            '/%s/<int:id>/edit' % base_route, 'edit_%s' % suffix, self.edit,
+            f'/{base_route}/<int:id>/edit', f'edit_{suffix}', self.edit,
             methods=['GET']
         )
         # update
         app.add_url_rule(
-            '/%s/<int:id>' % base_route, 'update_%s' % suffix, self.update,
+            f'/{base_route}/<int:id>', f'update_{suffix}', self.update,
             methods=['PUT']
         )
         # delete
         app.add_url_rule(
-            '/%s/<int:id>' % base_route, 'destroy_%s' % suffix, self.destroy,
+            f'/{base_route}/<int:id>', f'destroy_{suffix}', self.destroy,
             methods=['DELETE']
         )
         # update or delete
         app.add_url_rule(
-            '/%s/<int:id>' % base_route, 'modify_%s' % suffix, self.modify,
+            f'/{base_route}/<int:id>', f'modify_{suffix}', self.modify,
             methods=['POST']
         )
 
@@ -158,7 +157,7 @@ class Controller:
                     sort_param = sort
                     if not sort_asc:
                         # append sort direction suffix
-                        sort_param = "%s-" % sort
+                        sort_param = f"{sort}-"
             # else use default order from index query
 
             # paginate
@@ -180,7 +179,7 @@ class Controller:
 
         group_displayfield = self.handler().config().get('group_displayfield')
         return render_template(
-            '%s/index.html' % self.templates_dir, resources=resources,
+            f'{self.templates_dir}/index.html', resources=resources,
             endpoint_suffix=self.endpoint_suffix, pkey=self.resource_pkey(),
             search_text=search_text, pagination=pagination,
             sort=sort, sort_asc=sort_asc,
@@ -192,10 +191,10 @@ class Controller:
     def new(self):
         """Show new resource form."""
         self.setup_models()
-        template = '%s/form.html' % self.templates_dir
+        template = f'{self.templates_dir}/form.html'
         form = self.create_form()
-        title = "%s %s" % (i18n('interface.common.add'), self.resource_name)
-        action = url_for('create_%s' % self.endpoint_suffix)
+        title = f"{i18n('interface.common.add')} {self.resource_name}"
+        action = url_for(f'create_{self.endpoint_suffix}')
 
         return render_template(
             template, title=title, form=form, action=action, method='POST', i18n=i18n
@@ -217,20 +216,18 @@ class Controller:
 
                 return redirect(url_for(self.base_route))
             except InternalError as e:
-                flash('InternalError: %s' % e.orig, 'error')
+                flash(f'InternalError: {e.orig}', 'error')
             except IntegrityError as e:
-                flash('IntegrityError: %s' % e.orig, 'error')
-            except ValidationError as e:
-                flash(i18n('interface.main.new_resource_message_error', [self.resource_name]), 
-                      'warning')
+                flash(f'IntegrityError: {e.orig}', 'error')
+            except ValidationError:
+                flash(i18n('interface.main.new_resource_message_error', [self.resource_name]), 'warning')
         else:
-            flash(i18n('interface.main.new_resource_message_error', [self.resource_name]),
-                  'warning')
+            flash(i18n('interface.main.new_resource_message_error', [self.resource_name]), 'warning')
 
         # show validation errors
-        template = '%s/form.html' % self.templates_dir
-        title = "%s %s" % (i18n('interface.common.add'), self.resource_name)
-        action = url_for('create_%s' % self.endpoint_suffix)
+        template = f'{self.templates_dir}/form.html'
+        title = f"{i18n('interface.common.add')} {self.resource_name}"
+        action = url_for(f'create_{self.endpoint_suffix}')
 
         return render_template(
             template, title=title, form=form, action=action, method='POST', i18n=i18n
@@ -259,10 +256,10 @@ class Controller:
             resource = self.find_resource(id, session)
 
             if resource is not None:
-                template = '%s/form.html' % self.templates_dir
+                template = f'{self.templates_dir}/form.html'
                 form = self.create_form(resource, True)
-                title = "%s %s" % (i18n('interface.common.edit'), self.resource_name)
-                action = url_for('update_%s' % self.endpoint_suffix, id=id)
+                title = f"{i18n('interface.common.edit')} {self.resource_name}"
+                action = url_for(f'update_{self.endpoint_suffix}', id=id)
 
                 return render_template(
                     template, title=title, form=form, action=action, id=id,
@@ -296,20 +293,18 @@ class Controller:
 
                         return redirect(url_for(self.base_route))
                     except InternalError as e:
-                        flash('InternalError: %s' % e.orig, 'error')
+                        flash(f'InternalError: {e.orig}', 'error')
                     except IntegrityError as e:
-                        flash('IntegrityError: %s' % e.orig, 'error')
-                    except ValidationError as e:
-                        flash(i18n('interface.main.update_resource_message_error', [self.resource_name]), 
-                            'warning')
+                        flash(f'IntegrityError: {e.orig}', 'error')
+                    except ValidationError:
+                        flash(i18n('interface.main.update_resource_message_error', [self.resource_name]), 'warning')
                 else:
-                    flash(i18n('interface.main.update_resource_message_error', [self.resource_name]), 
-                        'warning')
+                    flash(i18n('interface.main.update_resource_message_error', [self.resource_name]), 'warning')
 
                 # show validation errors
-                template = '%s/form.html' % self.templates_dir
-                title = "%s %s" % (i18n('interface.common.edit'), self.resource_name)
-                action = url_for('update_%s' % self.endpoint_suffix, id=id)
+                template = f'{self.templates_dir}/form.html'
+                title = f"{i18n('interface.common.edit')} {self.resource_name}"
+                action = url_for(f'update_{self.endpoint_suffix}', id=id)
 
                 return render_template(
                     template, title=title, form=form, action=action, method='PUT', i18n=i18n
@@ -343,12 +338,11 @@ class Controller:
                     # update and commit resource
                     self.destroy_resource(resource, session)
                     self.update_config_timestamp(session)
-                    flash(i18n('interface.main.delete_resource_message_success', [self.resource_name]), 
-                    'success')
+                    flash(i18n('interface.main.delete_resource_message_success', [self.resource_name]), 'success')
                 except InternalError as e:
-                    flash('InternalError: %s' % e.orig, 'error')
+                    flash(f'InternalError: {e.orig}', 'error')
                 except IntegrityError as e:
-                    flash('IntegrityError: %s' % e.orig, 'error')
+                    flash(f'IntegrityError: {e.orig}', 'error')
                 except Exception as e:
                     flash(Markup(str(e)), 'error')
 
@@ -516,8 +510,9 @@ class Controller:
 
         return sort, sort_asc
 
-    def pagination_args(self, session_params={}):
+    def pagination_args(self, session_params=None):
         """Return request args for pagination as (page, per_page)."""
+        session_params = session_params or {}
         page = self.to_int(request.args.get('page'), 1, 1)
         per_page = self.to_int(
             request.args.get('per_page'),
@@ -538,5 +533,5 @@ class Controller:
                 # clamp to min value
                 result = min_value
             return result
-        except Exception as e:
+        except Exception:
             return default

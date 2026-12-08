@@ -1,6 +1,7 @@
 from flask_wtf import FlaskForm
 from wtforms import BooleanField, IntegerField, SelectField, StringField, SubmitField
 from wtforms.validators import DataRequired, NumberRange, Optional
+
 from utils import i18n
 
 
@@ -23,7 +24,7 @@ class ResourceForm(FlaskForm):
             }
         ]
     """
-    parent_choices = []
+    parent_choices = []  # noqa: RUF012
 
     submit = SubmitField(i18n('interface.common.form_submit'))
 

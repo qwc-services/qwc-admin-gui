@@ -1,8 +1,9 @@
 from sqlalchemy import or_
 from sqlalchemy.orm import joinedload
 
-from .controller import Controller
 from forms import RegistrableGroupForm
+
+from .controller import Controller
 
 
 class RegistrableGroupsController(Controller):
@@ -14,7 +15,7 @@ class RegistrableGroupsController(Controller):
         :param Flask app: Flask application
         :param handler: Tenant config handler
         """
-        super(RegistrableGroupsController, self).__init__(
+        super().__init__(
             "Registrable Group", 'registrable_groups', 'registrable_group',
             'registrable_groups', app, handler
         )
@@ -32,8 +33,8 @@ class RegistrableGroupsController(Controller):
             # filter by registrable group title or group name
             query = query.join(self.RegistrableGroup.group) \
                 .filter(or_(
-                    self.RegistrableGroup.title.ilike("%%%s%%" % search_text),
-                    self.Group.name.ilike("%%%s%%" % search_text)
+                    self.RegistrableGroup.title.ilike(f"%{search_text}%"),
+                    self.Group.name.ilike(f"%{search_text}%")
                 ))
 
         # eager load relations
@@ -55,10 +56,9 @@ class RegistrableGroupsController(Controller):
         }
 
         order_by = sortable_columns.get(sort)
-        if order_by is not None:
-            if not sort_asc:
-                # sort in descending order
-                order_by = order_by.desc()
+        if order_by is not None and not sort_asc:
+            # sort in descending order
+            order_by = order_by.desc()
 
         return order_by
 

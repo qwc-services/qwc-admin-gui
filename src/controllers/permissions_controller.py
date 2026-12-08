@@ -1,13 +1,15 @@
-from collections import OrderedDict
 import math
+from collections import OrderedDict
 
-from flask import flash, render_template, request, session as flask_session
+from flask import flash, render_template, request
+from flask import session as flask_session
 from markupsafe import Markup
 from sqlalchemy.orm import joinedload
 
-from .controller import Controller
 from forms import PermissionForm
 from utils import i18n
+
+from .controller import Controller
 
 
 class PermissionsController(Controller):
@@ -19,7 +21,7 @@ class PermissionsController(Controller):
         :param Flask app: Flask application
         :param handler: Tenant config handler
         """
-        super(PermissionsController, self).__init__(
+        super().__init__(
             "Permission", 'permissions', 'permission', 'permissions', app,
             handler
         )
@@ -40,7 +42,7 @@ class PermissionsController(Controller):
 
         if search_text:
             query = query.filter(
-                self.Resource.name.ilike("%%%s%%" % search_text)
+                self.Resource.name.ilike(f"%{search_text}%")
             )
 
         if role is not None:
@@ -102,7 +104,7 @@ class PermissionsController(Controller):
 
         # A flask session works like a normal cookie, but it is encrypted via the JWT token
         # Only create resources dict if it doesn't exist in the current flask session
-        if "permissions" not in flask_session.keys():
+        if "permissions" not in flask_session:
             flask_session["permissions"] = {
                 "params": {}
             }
@@ -154,7 +156,7 @@ class PermissionsController(Controller):
                     sort_param = sort
                     if not sort_asc:
                         # append sort direction suffix
-                        sort_param = "%s-" % sort
+                        sort_param = f"{sort}-"
                     flask_session["permissions"]['params']["sort"] = sort_param
 
             # paginate
@@ -208,20 +210,21 @@ class PermissionsController(Controller):
             ).all()
             parents_dict = {}
             for res in all_resources:
-                if res.resource.parent is not None and \
-                        res.resource.parent.id not in parents_dict.keys():
+                if res.resource.parent is not None and res.resource.parent.id not in parents_dict:
                     parents_dict[res.resource.parent.id] = res.resource.parent.name
 
             # Warn if role does not have permission on resource parent
             resource_roles = {}
             for res in all_resources:
                 resource_roles[res.resource.type + ":" + res.resource.name] = \
-                    resource_roles.get(res.resource.type + ":" + res.resource.name, []) + [res.role.name]
+                    [*resource_roles.get(res.resource.type + ":" + res.resource.name, []), res.role.name]
 
             role_warnings = []
             for res in all_resources:
                 parent = res.resource.parent
-                default_parent_roles = ['public'] if parent is not None and res.resource.type in parent_default_allow_resources else []
+                default_parent_roles = (
+                    ['public'] if parent is not None and res.resource.type in parent_default_allow_resources else []
+                )
                 if parent is not None and \
                         'public' not in resource_roles.get(parent.type + ":" + parent.name, default_parent_roles) and \
                         res.role.name not in resource_roles.get(parent.type + ":" + parent.name, default_parent_roles):
@@ -236,7 +239,7 @@ class PermissionsController(Controller):
                 flash(Markup("<br />".join(role_warnings)), 'warning')
 
         return render_template(
-            '%s/index.html' % self.templates_dir, resources=resources,
+            f'{self.templates_dir}/index.html', resources=resources,
             parents_dict=parents_dict, endpoint_suffix=self.endpoint_suffix,
             pkey=self.resource_pkey(), search_text=active_search_text,
             pagination=pagination, sort=sort, sort_asc=sort_asc,
@@ -289,7 +292,7 @@ class PermissionsController(Controller):
             # was closed.
             for res in resources:
                 if res.parent is not None:
-                    res.parent.name
+                    res.parent.name  # noqa: B018
 
         # set choices for role select field
         form.role_id.choices = [(0, "")] + [
@@ -303,7 +306,7 @@ class PermissionsController(Controller):
 
         # set choices for resource select field
         form.resource_id.choices = [(0, "")] + [
-            (r.id, "%s: %s" % (r.type, r.name)) for r in resources
+            (r.id, f"{r.type}: {r.name}") for r in resources
         ]
 
         resource_id = request.args.get('resource_id')

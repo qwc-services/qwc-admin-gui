@@ -1,6 +1,3 @@
-from sqlalchemy import distinct
-from sqlalchemy.sql import text as sql_text, exists
-
 from qwc_services_core.config_models import ConfigModels
 
 

@@ -1,12 +1,12 @@
-from flask import flash, render_template
+from flask import abort, flash, render_template
 from flask_mail import Message
 from sqlalchemy import or_
 from sqlalchemy.orm import joinedload
 
-from .controller import Controller
 from forms import RegistrationRequestForm
-
 from utils import i18n
+
+from .controller import Controller
 
 
 class RegistrationRequestsController(Controller):
@@ -19,7 +19,7 @@ class RegistrationRequestsController(Controller):
         :param handler: Tenant config handler
         :param flask_mail.Mail mail: Application mailer
         """
-        super(RegistrationRequestsController, self).__init__(
+        super().__init__(
             "Registration request", 'registration_requests',
             'registration_request', 'registration_requests', app, handler
         )
@@ -45,9 +45,9 @@ class RegistrationRequestsController(Controller):
             query = query.join(self.RegistrationRequest.registrable_group) \
                 .join(self.RegistrableGroup.group) \
                 .filter(or_(
-                    self.User.name.ilike("%%%s%%" % search_text),
-                    self.RegistrableGroup.title.ilike("%%%s%%" % search_text),
-                    self.Group.name.ilike("%%%s%%" % search_text)
+                    self.User.name.ilike(f"%{search_text}%"),
+                    self.RegistrableGroup.title.ilike(f"%{search_text}%"),
+                    self.Group.name.ilike(f"%{search_text}%")
                 ))
 
         # eager load relations
@@ -181,30 +181,24 @@ class RegistrationRequestsController(Controller):
                 # accept request
                 if registration_request.unsubscribe:
                     # remove from group
-                    self.logger.info(
-                        "Remove user from group '%s'" % group.name
-                    )
+                    self.logger.info(f"Remove user from group '{group.name}'")
                     user.groups_collection.remove(group)
                     groups_left.append(registrable_group.title)
                 elif group.id not in user_group_ids:
                     # add to group
-                    self.logger.info("Add user to group '%s'" % group.name)
+                    self.logger.info(f"Add user to group '{group.name}'")
                     user.groups_collection.append(group)
                     groups_joined.append(registrable_group.title)
                 else:
                     # already a group member
-                    self.logger.info(
-                        "User is already a member of group '%s'" % group.name
-                    )
+                    self.logger.info(f"User is already a member of group '{group.name}'")
                     groups_joined.append(registrable_group.title)
                 registration_request.pending = False
                 registration_request.accepted = True
 
             elif action == 'reject':
                 # reject request
-                self.logger.info(
-                    "Rejected request for group '%s'" % group.name
-                )
+                self.logger.info(f"Rejected request for group '{group.name}'")
                 registration_request.pending = False
                 registration_request.accepted = False
                 rejected_requests.append(registrable_group.title)
@@ -212,9 +206,7 @@ class RegistrationRequestsController(Controller):
             else:
                 if group.id in user_group_ids:
                     # close request for existing membership
-                    self.logger.info(
-                        "User is already a member of group '%s'" % group.name
-                    )
+                    self.logger.info(f"User is already a member of group '{group.name}'")
                     registration_request.pending = False
                     groups_joined.append(registrable_group.title)
 
@@ -266,7 +258,7 @@ class RegistrationRequestsController(Controller):
             )
             # set message body from template
             msg.body = render_template(
-                '%s/user_notification.txt' % self.templates_dir, user=user,
+                f'{self.templates_dir}/user_notification.txt', user=user,
                 groups_joined=groups_joined, groups_left=groups_left,
                 rejected_requests=rejected_requests, i18n=i18n
             )
@@ -280,10 +272,8 @@ class RegistrationRequestsController(Controller):
             )
         except Exception as e:
             self.logger.error(
-                "Could not send notification to user '%s':\n%s" %
-                (user.email, e)
+                f"Could not send notification to user '{user.email}':\n{e}"
             )
             flash(
-                "%s\n%s" % (i18n('interface.registration_requests.send_message_error'), e), 
-                'error'
+                f"{i18n('interface.registration_requests.send_message_error')}\n{e}", 'error'
             )

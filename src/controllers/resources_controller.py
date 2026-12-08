@@ -1,18 +1,20 @@
-from collections import OrderedDict
-import math
-import requests
 import json
-from urllib.parse import urljoin
+import math
+from collections import OrderedDict
 from operator import itemgetter
+from urllib.parse import urljoin
 
-from flask import abort, flash, redirect, render_template, request, url_for, session as flask_session
+import requests
+from flask import abort, flash, redirect, render_template, request, url_for
+from flask import session as flask_session
 from sqlalchemy.exc import IntegrityError, InternalError
-from sqlalchemy.orm import joinedload
 from sqlalchemy.ext.declarative import DeclarativeMeta
+from sqlalchemy.orm import joinedload
 
-from .controller import Controller
 from forms import ImportResourceForm, ResourceForm
 from utils import i18n
+
+from .controller import Controller
 
 
 class ResourcesController(Controller):
@@ -24,7 +26,7 @@ class ResourcesController(Controller):
         :param Flask app: Flask application
         :param handler: Tenant config handler
         """
-        super(ResourcesController, self).__init__(
+        super().__init__(
             "Resource", 'resources', 'resource', 'resources', app,
             handler
         )
@@ -34,41 +36,41 @@ class ResourcesController(Controller):
         suffix = self.endpoint_suffix
         # delete cascaded
         app.add_url_rule(
-            '/%s/<int:id>/cascaded' % base_route,
-            'destroy_cascaded_%s' % suffix,
+            f'/{base_route}/<int:id>/cascaded',
+            f'destroy_cascaded_{suffix}',
             self.destroy_cascaded, methods=['DELETE', 'POST']
         )
         # delete selected
         app.add_url_rule(
-            '/%s/delete_multiple' % base_route,
-            'destroy_multiple_%s' % suffix,
+            f'/{base_route}/delete_multiple',
+            f'destroy_multiple_{suffix}',
             self.destroy_multiple, methods=['DELETE', 'POST']
         )
         # resource hierarchy
         app.add_url_rule(
-            '/%s/<int:id>/hierarchy' % base_route, 'hierarchy_%s' % suffix,
+            f'/{base_route}/<int:id>/hierarchy', f'hierarchy_{suffix}',
             self.hierarchy, methods=['GET']
         )
         # import maps
         app.add_url_rule(
-            '/%s/import_maps' % base_route, 'import_maps_%s' % suffix,
+            f'/{base_route}/import_maps', f'import_maps_{suffix}',
             self.import_maps, methods=['POST']
         )
         # import resource children
         app.add_url_rule(
-            '/%s/<int:id>/import_children' % base_route,
-            'import_children_%s' % suffix,
+            f'/{base_route}/<int:id>/import_children',
+            f'import_children_{suffix}',
             self.import_children, methods=['POST']
         )
         # import resources from parent map
         app.add_url_rule(
-            '/%s/<int:id>/import' % base_route,
-            'import_%s' % suffix,
+            f'/{base_route}/<int:id>/import',
+            f'import_{suffix}',
             self.import_resources, methods=['GET', 'POST']
         )
         app.add_url_rule(
-            '/%s/<int:id>/import_from_parent_map' % base_route,
-            'import_%s_from_parent_map' % suffix,
+            f'/{base_route}/<int:id>/import_from_parent_map',
+            f'import_{suffix}_from_parent_map',
             self.import_resources_from_parent_map, methods=['GET', 'POST']
         )
 
@@ -86,7 +88,7 @@ class ResourcesController(Controller):
 
         if search_text:
             query = query.filter(
-                self.Resource.name.ilike("%%%s%%" % search_text)
+                self.Resource.name.ilike(f"%{search_text}%")
             )
 
         if resource_type is not None:
@@ -131,7 +133,7 @@ class ResourcesController(Controller):
 
         # A flask session works like a normal cookie, but it is encrypted via the JWT token
         # Only create resources dict if it doesn't exist in the current flask session
-        if "resources" not in flask_session.keys():
+        if "resources" not in flask_session:
             flask_session["resources"] = {
                 "params": {}
             }
@@ -175,7 +177,7 @@ class ResourcesController(Controller):
                     sort_param = sort
                     if not sort_asc:
                         # append sort direction suffix
-                        sort_param = "%s-" % sort
+                        sort_param = f"{sort}-"
                     flask_session["resources"]['params']["sort"] = sort_param
 
             # paginate
@@ -222,10 +224,10 @@ class ResourcesController(Controller):
             for resource_type in query.all():
                 resource_types[resource_type.name] = resource_type.description
 
-        have_config_generator = True if self.handler().config().get("config_generator_service_url") else False
+        have_config_generator = bool(self.handler().config().get("config_generator_service_url"))
 
         return render_template(
-            '%s/index.html' % self.templates_dir, resources=resources,
+            f'{self.templates_dir}/index.html', resources=resources,
             endpoint_suffix=self.endpoint_suffix, pkey=self.resource_pkey(),
             search_text=active_search_text, pagination=pagination,
             sort=sort, sort_asc=sort_asc, check_unused=active_check_unused,
@@ -270,15 +272,13 @@ class ResourcesController(Controller):
                         'Resource and its children have been deleted.', 'success'
                     )
                 except InternalError as e:
-                    flash('InternalError: %s' % e.orig, 'error')
+                    flash(f'InternalError: {e.orig}', 'error')
                 except IntegrityError as e:
-                    flash('IntegrityError: %s' % e.orig, 'error')
+                    flash(f'IntegrityError: {e.orig}', 'error')
 
                 if parent_id:
                     # redirect to hierarchy view of parent resource
-                    return redirect(url_for(
-                        'hierarchy_%s' % self.endpoint_suffix, id=parent_id
-                    ))
+                    return redirect(url_for(f'hierarchy_{self.endpoint_suffix}', id=parent_id))
                 else:
                     # redirect to resources list
                     return redirect(url_for(self.base_route))
@@ -326,9 +326,9 @@ class ResourcesController(Controller):
                             f"{self.resource_name} '{resource.name}' has been deleted.", 'success'
                         )
                     except InternalError as e:
-                        flash('InternalError: %s' % e.orig, 'error')
+                        flash(f'InternalError: {e.orig}', 'error')
                     except IntegrityError as e:
-                        flash('IntegrityError: %s' % e.orig, 'error')
+                        flash(f'IntegrityError: {e.orig}', 'error')
 
                 else:
                     # resource not found
@@ -373,9 +373,7 @@ class ResourcesController(Controller):
         form.type.choices = [
             (t.name, t.description) for t in resource_types
         ]
-        form.parent_filters = dict([
-            (resource_type.name, resource_type.parents) for resource_type in resource_types
-        ])
+        form.parent_filters = {resource_type.name: resource_type.parents for resource_type in resource_types}
 
         resource_type = request.args.get('type')
         if resource_type is not None:
@@ -390,7 +388,7 @@ class ResourcesController(Controller):
 
         # set choices for parent select field
         form.parent_id.choices = [(0, "")] + [
-            (r.id, "%s: %s" % (r.type, r.name)) for r in resources
+            (r.id, f"{r.type}: {r.name}") for r in resources
         ]
 
         # set choices for parent select field, grouped by resource type
@@ -502,7 +500,7 @@ class ResourcesController(Controller):
                     resource_types[resource_type.name] = resource_type.description
 
                 return render_template(
-                    '%s/hierarchy.html' % self.templates_dir, items=items,
+                    f'{self.templates_dir}/hierarchy.html', items=items,
                     selected_item_id=resource.id,
                     endpoint_suffix=self.endpoint_suffix,
                     pkey=self.resource_pkey(), resource_types=resource_types, i18n=i18n
@@ -524,12 +522,13 @@ class ResourcesController(Controller):
             .filter(self.Permission.resource_id == resource.id)
         has_permissions = query.count() > 0
 
-        permissions = []
-        for permission in query.all():
-            permissions.append({
+        permissions = [
+            {
                 "role": permission.role.name,
                 "write": permission.write
-            })
+            }
+            for permission in query.all()
+        ]
 
         # add resource
         items.append({
@@ -563,14 +562,9 @@ class ResourcesController(Controller):
             params = {'tenant': tenant, 'use_cached_project_metadata': '1'}
             response = requests.get(url, params=params)
             if response.status_code != requests.codes.ok:
-                self.logger.error(
-                    "Could not get maps from %s:\n%s" %
-                    (response.url, response.content)
-                )
+                self.logger.error(f"Could not get maps from {response.url}:\n{response.content}")
                 flash(
-                    '%s Status %s' %(
-                    i18n('interface.resources.import_maps_message_error'), response.status_code), 
-                    'error'
+                    f"{i18n('interface.resources.import_maps_message_error')} Status {response.status_code}", 'error'
                 )
                 return redirect(url_for(self.base_route))
 
@@ -586,7 +580,7 @@ class ResourcesController(Controller):
                 ]
 
                 # add additional maps to ConfigDB
-                new_maps = sorted(list(set(maps_from_config) - set(maps)))
+                new_maps = sorted(set(maps_from_config) - set(maps))
                 if new_maps:
                     for map_name in new_maps:
                         # create new map resource
@@ -598,16 +592,14 @@ class ResourcesController(Controller):
                     self.update_config_timestamp(session)
 
                     flash(
-                        '%d %s' % (
-                        len(new_maps), i18n('interface.resources.add_maps_message_success')), 
-                        'success'
+                        f"{len(new_maps)} {i18n('interface.resources.add_maps_message_success')}",'success'
                     )
                 else:
                     flash(i18n('interface.resources.add_maps_message_error'), 'info')
 
             return redirect(url_for(self.base_route, type='map'))
         except Exception as e:
-            msg = "%s %s" % (i18n('interface.resources.import_maps_message_error'), e)
+            msg = f"{i18n('interface.resources.import_maps_message_error')} {e}"
             self.logger.error(msg)
             flash(msg, 'error')
             return redirect(url_for(self.base_route))
@@ -622,8 +614,7 @@ class ResourcesController(Controller):
         response = requests.get(url, params=params)
         if response.status_code != requests.codes.ok:
             self.logger.error(
-                "Could not get all resources from %s:\n%s" %
-                (response.url, response.content)
+                f"Could not get all resources from {response.url}:\n{response.content}"
             )
             resources_from_config = []
         else:
@@ -631,7 +622,7 @@ class ResourcesController(Controller):
             # a service
             resources_from_config = response.json()
 
-        self.logger.debug("resources_from_config: %s" % resources_from_config)
+        self.logger.debug(f"resources_from_config: {resources_from_config}")
         maps_from_config = list(map(itemgetter('map'), resources_from_config))
 
         # Iterate over all registered resources and
@@ -659,7 +650,7 @@ class ResourcesController(Controller):
                         # When iterating over the `resources_from_config` list,
                         # the existance of the `res` resource will be checked in all maps.
                         # This means that when have found the resource in a map, this loop should end.
-                        if res.not_referenced == False:
+                        if not res.not_referenced:
                             break
 
                         # Check whether the resource parent is referenced
@@ -672,10 +663,7 @@ class ResourcesController(Controller):
 
                             # Here we use generator comprehension to boost the
                             # performance
-                            res.not_referenced = next(
-                                (False for layer in resource[
-                                    "layers"] if res.name in layer.keys()),
-                                True)
+                            res.not_referenced = next((False for layer in resource["layers"] if res.name in layer), True)
                             # Stop here, because we iterated over
                             # the maps(parent) resources and didn't find
                             # any reference
@@ -688,8 +676,8 @@ class ResourcesController(Controller):
                             # - Is the resources parent (which is a layer) in the layers list?
                             # - Does the corresponding layer attribute list contain the resource name?
                             res.not_referenced = next(
-                                (False for layer in resource["layers"] if res.parent.name in layer.keys() \
-                                    and res.name in list(layer.values())[0]), True)
+                                (False for layer in resource["layers"] if res.parent.name in layer \
+                                    and res.name in next(iter(layer.values()))), True)
                             # Stop here, because we iterated over
                             # the maps(parent) resources and didn't find
                             # any reference
@@ -699,8 +687,7 @@ class ResourcesController(Controller):
                 res.not_referenced = False
 
             if res.not_referenced:
-                self.logger.info("Unreferenced resource: %s" % json.dumps(
-                    res, cls=AlchemyEncoder))
+                self.logger.info(f"Unreferenced resource: {json.dumps(res, cls=AlchemyEncoder)}")
 
     def import_children(self, id):
         """Import child resources for a resource:
@@ -724,11 +711,10 @@ class ResourcesController(Controller):
                         resource, config_generator_service_url, session
                     )
             else:
-                flash(i18n('interface.resources.import_children_message_error'),
-                    'warning')
+                flash(i18n('interface.resources.import_children_message_error'), 'warning')
 
             return redirect(
-                url_for('hierarchy_%s' % self.endpoint_suffix, id=id)
+                url_for(f'hierarchy_{self.endpoint_suffix}', id=id)
             )
         else:
             # resource not found
@@ -745,19 +731,15 @@ class ResourcesController(Controller):
         try:
             # get map details from config generator service
             url = urljoin(
-                config_generator_service_url, 'maps/%s' % map_resource.name
+                config_generator_service_url, f'maps/{map_resource.name}'
             )
             tenant = self.handler().tenant
             params = {'tenant': tenant, 'use_cached_project_metadata': '1'}
             response = requests.get(url, params=params)
             if response.status_code != requests.codes.ok:
-                self.logger.error(
-                    "Could not get map details from %s:\n%s" %
-                    (response.url, response.content)
-                )
+                self.logger.error(f"Could not get map details from {response.url}:\n{response.content}")
                 flash(
-                    '%s Status %s' %(
-                    i18n('interface.resources.import_layers_message_error'), response.status_code), 'error'
+                    f"{i18n('interface.resources.import_layers_message_error')} Status {response.status_code}", 'error'
                 )
                 return redirect(url_for(self.base_route))
 
@@ -774,7 +756,7 @@ class ResourcesController(Controller):
 
                 # add additional layers to ConfigDB
                 new_layers = sorted(
-                    list(set(layers_from_config) - set(layers))
+                    set(layers_from_config) - set(layers)
                 )
                 if new_layers:
                     imported_layers = 0
@@ -795,17 +777,14 @@ class ResourcesController(Controller):
                             flash(msg, 'error')
 
                     if imported_layers > 0:
-                        flash(
-                            '%d %s' %(
-                            len(new_layers), i18n('interface.resources.add_layers_message_success')), 'success'
-                        )
+                        flash(f"{len(new_layers)} {i18n('interface.resources.add_layers_message_success')}", 'success')
                 else:
                     flash(i18n('interface.resources.add_layers_map_message_error'), 'info')
             else:
                 # map not found or no layers
                 flash(i18n('interface.resources.add_layers_map_message_error'), 'warning')
         except Exception as e:
-            msg = "%s %s" % (i18n('interface.resources.import_layers_message_error'), e)
+            msg = f"{i18n('interface.resources.import_layers_message_error')} {e}"
             self.logger.error(msg)
             flash(msg, 'error')
 
@@ -817,10 +796,10 @@ class ResourcesController(Controller):
         :param int id: Resource ID
         """
         self.setup_models()
-        template = '%s/import_form.html' % self.templates_dir
+        template = f'{self.templates_dir}/import_form.html'
         form = self.create_import_form()
-        title = "%s %s" % (i18n('interface.resources.import_resources_title'), self.resource_name)
-        action = url_for('import_%s_from_parent_map' % self.endpoint_suffix, id=id)
+        title = f"{i18n('interface.resources.import_resources_title')} {self.resource_name}"
+        action = url_for(f'import_{self.endpoint_suffix}_from_parent_map', id=id)
 
         return render_template(
             template, title=title, form=form, action=action, method='POST', i18n=i18n
@@ -846,19 +825,16 @@ class ResourcesController(Controller):
 
                         # get map details from config generator service
                         url = urljoin(
-                            config_generator_service_url, 'maps/%s' % parent_resource.name
+                            config_generator_service_url, f'maps/{parent_resource.name}'
                         )
                         tenant = self.handler().tenant
                         params = {'tenant': tenant, 'use_cached_project_metadata': '1'}
                         response = requests.get(url, params=params)
                         if response.status_code != requests.codes.ok:
-                            self.logger.error(
-                                "Could not get map details from %s:\n%s" %
-                                (response.url, response.content)
-                            )
+                            self.logger.error(f"Could not get map details from {response.url}:\n{response.content}")
                             flash(
-                                '%s Status %s' % (
-                                i18n('interface.resources.import_resources_message_error'), response.status_code), 'error'
+                                f"{i18n('interface.resources.import_resources_message_error')} Status {response.status_code}",
+                                'error'
                             )
                             return redirect(url_for(self.base_route))
 
@@ -903,12 +879,13 @@ class ResourcesController(Controller):
                                                     .filter(self.Permission.resource_id == resource_id) \
                                                     .filter(self.Permission.role_id == role)
 
-                                                permissions = []
-                                                for permission in query.all():
-                                                    permissions.append({
+                                                permissions = [
+                                                    {
                                                         "role": permission.role.name,
                                                         "write": permission.write
-                                                    })
+                                                    }
+                                                    for permission in query.all()
+                                                ]
                                                 if not permissions:
                                                     # create new permission for resource
                                                     permission = self.Permission()
@@ -921,17 +898,16 @@ class ResourcesController(Controller):
                                                     permission.role_id = role
 
                                                     permission.resource_id = resource_id
-                                                    new_permissions.append(permission)                                
+                                                    new_permissions.append(permission)
 
                                         self.update_config_timestamp(session)
                                 except Exception as e:
                                     msg = f"{i18n('interface.resources.add_resource_message_error', layer)} - {e}"
                                     self.logger.error(msg)
-                                    flash(msg, 'error')                                    
+                                    flash(msg, 'error')
                             if new_resources:
                                 flash(
-                                    '%d %s' % (
-                                    len(new_resources), i18n('interface.resources.add_resources_message_success')), 
+                                    f"{len(new_resources)} {i18n('interface.resources.add_resources_message_success')}",
                                     'success'
                                 )
                             else:
@@ -939,8 +915,8 @@ class ResourcesController(Controller):
 
                             if new_permissions:
                                 flash(
-                                    '%d %s' % (
-                                    len(new_permissions), i18n('interface.resources.add_permissions_message_success')), 'success'
+                                    f"{len(new_permissions)} {i18n('interface.resources.add_permissions_message_success')}",
+                                    'success'
                                 )
                             else:
                                 flash(i18n('interface.resources.add_permissions_message_error'), 'info')
@@ -957,17 +933,17 @@ class ResourcesController(Controller):
                     abort(404)
 
                 return redirect(
-                    url_for('hierarchy_%s' % self.endpoint_suffix, id=id)
-                )                
+                    url_for(f'hierarchy_{self.endpoint_suffix}', id=id)
+                )
             except Exception as e:
-                msg = "%s %s" % (i18n('interface.resources.import_resources_message_error'), e)
+                msg = f"{i18n('interface.resources.import_resources_message_error')} {e}"
                 self.logger.error(msg)
                 flash(msg, 'error')
                 return redirect(
                     url_for(self.base_route)
                 )
         else:
-            msg = "%s" % (i18n('interface.resources.import_resources_message_error'))
+            msg = i18n('interface.resources.import_resources_message_error')
             self.logger.error(msg)
             flash(msg, 'error')
             return redirect(

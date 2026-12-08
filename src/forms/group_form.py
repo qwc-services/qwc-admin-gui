@@ -1,7 +1,7 @@
 from flask_wtf import FlaskForm
-from wtforms import SelectMultipleField, StringField, SubmitField, \
-    TextAreaField, ValidationError
+from wtforms import SelectMultipleField, StringField, SubmitField, TextAreaField, ValidationError
 from wtforms.validators import DataRequired, Optional
+
 from utils import i18n
 
 
@@ -31,7 +31,7 @@ class GroupForm(FlaskForm):
         # store any provided group object
         self.obj = kwargs.get('obj')
 
-        super(GroupForm, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
     def validate_name(self, field):
         # check if group name exists

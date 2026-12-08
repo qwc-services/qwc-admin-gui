@@ -16,7 +16,7 @@ for locale in dict.fromkeys([DEFAULT_LOCALE, FALLBACK_LOCALE]):
         path = script_directory / f'translations/{locale}.json'
         with open(path) as f:
             translations[locale] = json.load(f)
-    except Exception as e:  # noqa: PERF203
+    except Exception as e:
         logging.error(
             f"Failed to load translation strings for locale '{locale}' from {path}\n{e}"
         )

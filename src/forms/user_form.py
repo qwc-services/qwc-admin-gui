@@ -1,9 +1,17 @@
 from flask_wtf import FlaskForm
-from wtforms import FormField, IntegerField, SelectField, SelectMultipleField, \
-    StringField, SubmitField, TextAreaField, ValidationError, PasswordField, \
-    BooleanField
-from wtforms.validators import DataRequired, Optional, Email, EqualTo, \
-    Length, NumberRange
+from wtforms import (
+    BooleanField,
+    FormField,
+    IntegerField,
+    PasswordField,
+    SelectField,
+    SelectMultipleField,
+    StringField,
+    SubmitField,
+    TextAreaField,
+    ValidationError,
+)
+from wtforms.validators import DataRequired, Email, EqualTo, Length, NumberRange, Optional
 from wtforms.widgets import NumberInput
 
 from utils import i18n
@@ -62,7 +70,7 @@ class UserForm(FlaskForm):
 
         self.add_custom_fields(user_info_fields)
 
-        super(UserForm, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
     def add_custom_fields(self, user_info_fields):
         """Add custom user_info fields.
@@ -74,7 +82,6 @@ class UserForm(FlaskForm):
         #       and not globally
         class UserInfoForm(FlaskForm):
             """Subform for custom user info fields"""
-            pass
 
         # override form_class in user_info FormField
         self.user_info.args = (UserInfoForm, i18n('interface.users.user_info'))

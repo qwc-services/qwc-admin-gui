@@ -1,6 +1,7 @@
 from flask_wtf import FlaskForm
 from wtforms import FieldList, FormField, HiddenField, SelectField, SubmitField
 from wtforms.validators import DataRequired, Optional
+
 from utils import i18n
 
 
