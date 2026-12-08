@@ -461,6 +461,8 @@
     "plugins.themes.schema.theme.definitions.printGrid.items.properties.y.description",
     "plugins.themes.schema.theme.definitions.printGrid.items.properties.y.title",
     "plugins.themes.schema.theme.description",
+    "plugins.themes.schema.theme.properties.addOnly.description",
+    "plugins.themes.schema.theme.properties.addOnly.title",
     "plugins.themes.schema.theme.properties.additionalMouseCrs.description",
     "plugins.themes.schema.theme.properties.additionalMouseCrs.title",
     "plugins.themes.schema.theme.properties.attribution.description",

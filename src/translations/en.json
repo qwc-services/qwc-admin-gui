@@ -800,6 +800,10 @@
           },
           "description": "Theme definition, as listed in the items of themes and theme groups. A theme corresponds to a QGIS project published as WMS by QGIS Server.",
           "properties": {
+            "addOnly": {
+              "description": "Whether the theme can only be added to the current map as additional layers, but not opened as a theme of its own.",
+              "title": "title"
+            },
             "additionalMouseCrs": {
               "description": "Additional projections for displaying the mouse position, as EPSG codes. WGS84 and mapCrs are available by default, other projections must be defined in config.json.",
               "title": "Additional mouse CRS"
@@ -983,7 +987,7 @@
               "title": "Maximum map extent"
             },
             "mapTips": {
-              "description": "Whether map tips are enabled by default. If null or not set, defaultMapTips applies.",
+              "description": "Whether map tips are enabled by default. If `null`, the map tips control will not be visible. If not defined, `defaultMapTips` applies.",
               "title": "Map tips"
             },
             "minSearchScaleDenom": {
