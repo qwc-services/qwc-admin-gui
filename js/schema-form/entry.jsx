@@ -155,6 +155,12 @@ function ObjectField(props) {
   return isFreeFormObject(props.schema) ? <JsonField {...props} /> : <DefaultObjectField {...props} />;
 }
 
+// Switching a oneOf to a variant with a constant leaves the constant explicitly
+// undefined, useDefaultIfFormDataUndefined lets its value fill it
+const DEFAULT_FORM_STATE_BEHAVIOR = {
+  emptyObjectFields: 'skipDefaults', mergeDefaultsIntoFormData: 'useDefaultIfFormDataUndefined'
+};
+
 /**
  * Render a form for the schema in the container element, return a handle whose
  * submit() validates the form and calls onSubmit if it is valid.
@@ -191,7 +197,7 @@ export function render(container, options) {
       customValidate={customValidate}
       templates={{ ObjectFieldTemplate: SectionsObjectFieldTemplate }}
       fields={{ json: JsonField, ObjectField }}
-      experimental_defaultFormStateBehavior={{ emptyObjectFields: 'skipDefaults' }}
+      experimental_defaultFormStateBehavior={DEFAULT_FORM_STATE_BEHAVIOR}
       noHtml5Validate
       onSubmit={({ formData }) => options.onSubmit && options.onSubmit(formData)}
     />
