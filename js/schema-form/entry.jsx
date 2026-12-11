@@ -16,6 +16,7 @@ import localizeFr from 'ajv-i18n/localize/fr';
 const Form = withTheme(Theme);
 const DefaultObjectField = getDefaultRegistry().fields.ObjectField;
 const ThemeObjectFieldTemplate = Theme.templates.ObjectFieldTemplate;
+const ThemeBaseInputTemplate = Theme.templates.BaseInputTemplate;
 
 const LOCALIZERS = { ca: localizeCa, de: localizeDe, es: localizeEs, fr: localizeFr };
 
@@ -67,6 +68,12 @@ function SectionsObjectFieldTemplate(props) {
       </Accordion>
     </>
   );
+}
+
+// Read-only inputs are rendered disabled: Bootstrap shows a read-only input like an
+// editable one, and it takes the focus with a text cursor
+function BaseInputTemplate(props) {
+  return <ThemeBaseInputTemplate {...props} disabled={props.disabled || props.readonly} />;
 }
 
 // Field editing a free-form value as JSON text, with the Ace editor when loaded.
@@ -199,7 +206,7 @@ export function render(container, options) {
       translateString={stringTranslator(translations)}
       formContext={{ translations, invalidJson }}
       customValidate={customValidate}
-      templates={{ ObjectFieldTemplate: SectionsObjectFieldTemplate }}
+      templates={{ ObjectFieldTemplate: SectionsObjectFieldTemplate, BaseInputTemplate }}
       fields={{ json: JsonField, ObjectField }}
       experimental_defaultFormStateBehavior={DEFAULT_FORM_STATE_BEHAVIOR}
       noHtml5Validate
