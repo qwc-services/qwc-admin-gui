@@ -278,6 +278,13 @@ class ThemeUiSchemaTestCase(unittest.TestCase):
             [["mapCrs", "extent", "scales"], ["searchProviders"]]
         )
 
+    def test_edit_config_json_field_replaces_the_choice_of_variant(self):
+        ui_schema = theme_ui_schema(SCHEMA)
+
+        self.assertEqual(ui_schema["editConfig"], {
+            "ui:field": "json", "ui:fieldReplacesAnyOrOneOf": True
+        })
+
 
 class LoadBaseFormSchemaTestCase(unittest.TestCase):
     """Test loading the theme form schema"""

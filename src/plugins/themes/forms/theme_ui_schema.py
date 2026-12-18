@@ -2,8 +2,10 @@ from utils import i18n, lookup_translation
 
 
 # Theme settings edited as JSON text, besides the objects without any property
-# definition which the form always edits as JSON
-JSON_FIELD = {"ui:field": "json"}
+# definition which the form always edits as JSON. The JSON text holds the whole
+# value, so it replaces the choice of variant of a setting with variants, e.g.
+# editConfig, an object or a file path.
+JSON_FIELD = {"ui:field": "json", "ui:fieldReplacesAnyOrOneOf": True}
 
 
 def theme_ui_schema(schema):

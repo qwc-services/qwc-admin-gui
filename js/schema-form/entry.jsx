@@ -16,6 +16,7 @@ import localizeFr from 'ajv-i18n/localize/fr';
 const Form = withTheme(Theme);
 const DefaultObjectField = getDefaultRegistry().fields.ObjectField;
 const ThemeObjectFieldTemplate = Theme.templates.ObjectFieldTemplate;
+const ThemeBaseInputTemplate = Theme.templates.BaseInputTemplate;
 
 const LOCALIZERS = { ca: localizeCa, de: localizeDe, es: localizeEs, fr: localizeFr };
 
@@ -69,23 +70,32 @@ function SectionsObjectFieldTemplate(props) {
   );
 }
 
+// Read-only inputs are rendered disabled: Bootstrap shows a read-only input like an
+// editable one, and it takes the focus with a text cursor
+function BaseInputTemplate(props) {
+  return <ThemeBaseInputTemplate {...props} disabled={props.disabled || props.readonly} />;
+}
+
 // Field editing a free-form value as JSON text, with the Ace editor when loaded.
 // Fields holding invalid JSON are listed in formContext.invalidJson, so that the
-// form validation fails instead of submitting their last valid value.
+// form validation fails instead of submitting their last valid value. They are
+// listed by a reference to their current path, which changes when the field is in a
+// list whose entries are removed or moved.
 function JsonField({ formData, onChange, fieldPathId, name, schema, uiSchema, registry }) {
   const [text, setText] = useState(() => (formData === undefined ? '' : JSON.stringify(formData, null, 2)));
   const [invalid, setInvalid] = useState(false);
   const editorRef = useRef(null);
   const { translations = {}, invalidJson } = registry.formContext;
   const label = getUiOptions(uiSchema).title ?? schema.title ?? name;
-  const pathKey = JSON.stringify(fieldPathId.path);
+  const locationRef = useRef(null);
+  locationRef.current = { path: fieldPathId.path, label };
 
   const setValidity = (valid) => {
     setInvalid(!valid);
     if (valid) {
-      invalidJson.delete(pathKey);
+      invalidJson.delete(locationRef);
     } else {
-      invalidJson.set(pathKey, { path: fieldPathId.path, label });
+      invalidJson.add(locationRef);
     }
   };
   const update = (value) => {
@@ -109,13 +119,13 @@ function JsonField({ formData, onChange, fieldPathId, name, schema, uiSchema, re
 
   useEffect(() => {
     if (!window.ace || !editorRef.current) {
-      return () => invalidJson.delete(pathKey);
+      return () => invalidJson.delete(locationRef);
     }
     const editor = window.ace.edit(editorRef.current, { ...ACE_OPTIONS, minLines: 3, maxLines: 20, value: text });
     editor.session.on('change', () => updateRef.current(editor.getValue()));
     return () => {
       editor.destroy();
-      invalidJson.delete(pathKey);
+      invalidJson.delete(locationRef);
     };
   }, []);
 
@@ -155,6 +165,12 @@ function ObjectField(props) {
   return isFreeFormObject(props.schema) ? <JsonField {...props} /> : <DefaultObjectField {...props} />;
 }
 
+// Switching a oneOf to a variant with a constant leaves the constant explicitly
+// undefined, useDefaultIfFormDataUndefined lets its value fill it
+const DEFAULT_FORM_STATE_BEHAVIOR = {
+  emptyObjectFields: 'skipDefaults', mergeDefaultsIntoFormData: 'useDefaultIfFormDataUndefined'
+};
+
 /**
  * Render a form for the schema in the container element, return a handle whose
  * submit() validates the form and calls onSubmit if it is valid.
@@ -166,10 +182,11 @@ export function render(container, options) {
   const validator = customizeValidator({}, LOCALIZERS[options.locale]);
   const formRef = createRef();
   const translations = options.translations || {};
-  const invalidJson = new Map();
+  const invalidJson = new Set();
   const customValidate = (formData, errors) => {
     const message = invalidJsonMessage(translations);
-    invalidJson.forEach(({ path, label }) => {
+    invalidJson.forEach((locationRef) => {
+      const { path, label } = locationRef.current;
       const fieldErrors = path.reduce((node, part) => node && node[part], errors);
       if (fieldErrors) {
         fieldErrors.addError(message);
@@ -189,9 +206,9 @@ export function render(container, options) {
       translateString={stringTranslator(translations)}
       formContext={{ translations, invalidJson }}
       customValidate={customValidate}
-      templates={{ ObjectFieldTemplate: SectionsObjectFieldTemplate }}
+      templates={{ ObjectFieldTemplate: SectionsObjectFieldTemplate, BaseInputTemplate }}
       fields={{ json: JsonField, ObjectField }}
-      experimental_defaultFormStateBehavior={{ emptyObjectFields: 'skipDefaults' }}
+      experimental_defaultFormStateBehavior={DEFAULT_FORM_STATE_BEHAVIOR}
       noHtml5Validate
       onSubmit={({ formData }) => options.onSubmit && options.onSubmit(formData)}
     />
